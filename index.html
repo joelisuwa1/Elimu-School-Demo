@@ -171,6 +171,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
     <a href="#rapports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg><span>Rapports</span></a>
     <a href="#activite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Activité</span></a>
     <a href="#personnel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/></svg><span>Personnel</span></a>
+    <a href="#ecoles" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg><span>Écoles</span></a>
     <a href="#parametres"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres</span></a>
   </nav>
   <div class="foot"><span id="hDate"></span><span id="who"></span><button class="lnk" id="logout" hidden>Se déconnecter</button></div>
@@ -430,7 +431,7 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Fiches du personnel <span class="mut" id="nbPers"></span></h3><button id="qCsv">Télécharger (CSV)</button></div><div class="scroll" id="qListe"></div></div>
   <h2 class="adm" style="margin-top:24px">Comptes et rôles</h2>
   <div class="card adm">
-    <p style="margin-top:0">Pour ajouter une personne : dans Supabase, <b>Authentication › Users › Add user</b> (cochez « Auto Confirm User »). Elle apparaît ensuite ici <b>Sans rôle</b> : choisissez son rôle puis enregistrez. Sans rôle, elle ne voit rien.</p>
+    <p style="margin-top:0">Ajoutez chaque personne avec son <b>adresse e-mail</b> et son <b>rôle</b> (formulaire ci-dessous). Dès qu'elle se connecte avec cette adresse, elle arrive directement dans votre école avec ce rôle. Les comptes des autres écoles n'apparaissent jamais ici, et elles ne voient jamais vos données.</p>
     <ul class="sm" style="margin:0;padding-left:18px;display:grid;gap:4px">
       <li><b>Administrateur</b> : tout, y compris les paramètres et les rôles.</li>
       <li><b>Chef d'établissement (préfet / directeur)</b> : voit tout, y compris le journal d'activité, mais ne modifie rien.</li>
@@ -443,7 +444,31 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
       <li><b>Parent / tuteur</b> : consulte seulement ses enfants (cochez-les) : résultats, conduite, absences, sanctions et paiements. Ne voit aucun autre élève.</li>
     </ul>
   </div>
+  <form class="card adm" id="fInv" autocomplete="off">
+    <h3 style="margin-bottom:10px">Ajouter une personne</h3>
+    <div class="form"><label>Adresse e-mail<input id="i_mail" type="email" required placeholder="nom@exemple.com"></label><label>Rôle<select id="i_role"><option value="professeur">Professeur</option><option value="titulaire">Titulaire de classe</option><option value="caisse">Économe / Caisse</option><option value="secretaire">Secrétaire</option><option value="etudes">Directeur des études</option><option value="discipline">Directeur de discipline</option><option value="directeur">Chef d’établissement (lecture)</option><option value="parent">Parent / tuteur</option><option value="admin">Administrateur</option></select></label></div>
+    <div id="i_ch" style="margin-top:10px"></div>
+    <div class="acts"><button class="pri">Ajouter</button><span class="sm" id="iMsg" style="align-self:center"></span></div>
+    <p class="mut sm" style="margin:8px 0 0">Son compte de connexion est créé par Elimu School avec la même adresse. En attendant qu'elle se connecte, elle reste dans la liste « En attente ».</p>
+    <div id="iListe" style="margin-top:10px"></div>
+  </form>
   <div class="card adm"><div class="scroll" id="pListe"><p class="mut">Chargement…</p></div><div class="acts"><button id="pRefresh">Actualiser</button><span class="sm" id="pMsg" style="align-self:center"></span></div></div>
+</section>
+
+<section class="v" id="v-ecoles" hidden>
+  <h2>Écoles</h2>
+  <p class="mut" style="margin:-6px 0 16px">Espace réservé à Elimu School. Vous voyez la liste des écoles et leurs chiffres, jamais leurs élèves, leurs notes ni leurs paiements.</p>
+  <form class="card" id="fEc" autocomplete="off">
+    <h3 style="margin-bottom:12px">Nouvelle école</h3>
+    <div class="form">
+      <label>Nom de l'école<input id="ec_nom" required placeholder="Complexe scolaire Saint-Joseph"></label>
+      <label>Code de l'école<input id="e_code" required placeholder="saint-joseph" pattern="[a-z0-9][a-z0-9\-]{1,30}" title="Lettres minuscules, chiffres et tirets"></label>
+      <label>E-mail de son administrateur<input id="e_mail" type="email" required></label>
+    </div>
+    <div class="acts"><button class="pri">Créer l'école</button><span class="sm" id="eMsg" style="align-self:center"></span></div>
+    <p class="mut sm" style="margin:8px 0 0">Ensuite, créez le compte de connexion de cet administrateur dans Supabase (<b>Authentication › Users › Add user</b>, cochez « Auto Confirm User ») avec la même adresse. À sa première connexion, il arrive dans sa nouvelle école, vide, et peut la configurer.</p>
+  </form>
+  <div class="card"><div class="scroll" id="eListe"><p class="mut">Chargement…</p></div><div class="acts"><button id="eRefresh">Actualiser</button><span class="sm" id="eMsg2" style="align-self:center"></span></div></div>
 </section>
 
 <section class="v" id="v-enfants" hidden>
@@ -706,6 +731,8 @@ function q(t){const st={op:'select',f:[]};const b={select(){return b},order(){re
  insert(r){return b.upsert(r)},update(){st.op='update';return b},delete(){st.op='delete';return b},
  then(res,rej){let out;
   if(t==='roles'){if(st.op==='update')out={error:null};else out=st.single?{data:{user_id:'demo',email:R.role+'@exemple.cd',nom:'Démo',role:R.role,classes:R.classes,enfants:R.enfants},error:null}:{data:COMPTES.map(([e,r,nm],i)=>({user_id:'u'+i,email:e,nom:nm,role:r,classes:r==='titulaire'?['c3']:[],enfants:r==='parent'?ENF:[]})),error:null}}
+  else if(t==='invitations')out={data:[],error:null};
+  else if(t==='ecole_vitrine')out={data:null,error:null};
   else if(t==='ecole_publique')out={data:{ecole:SEED[0].data.ecole,ville:SEED[0].data.ville,prov:SEED[0].data.prov,annee:SEED[0].data.annee},error:null};
   else if(t==='journal')out={data:(R.role==='admin'||R.role==='directeur')?JOURNAL:[],error:null};
   else if(st.op==='delete'){let n=0;for(let i=rows.length-1;i>=0;i--)if(st.f.every(([k,v])=>rows[i][k]===v)&&peutSuppr(rows[i])){rows.splice(i,1);n++}save();setTimeout(()=>window.__demoNotify&&window.__demoNotify(),30);out={error:null,count:n}}
@@ -788,7 +815,8 @@ const appr=p=>p==null?'':p>=80?'Excellent':p>=70?'Très bien':p>=60?'Bien':p>=50
 const pc=p=>p==null?'—':p.toFixed(1).replace('.',',')+' %';
 
 /* ---------- vues ---------- */
-let ROLE={role:'admin',classes:[]},MOI='';
+let ROLE={role:'admin',classes:[]},MOI='',ECOLE=null,SUPER=false;
+function attente(t,m){const o=$('#ovAucun');o.querySelector('h2').textContent=t;o.querySelector('p').textContent=m;o.hidden=false}
 const VUES={admin:['menu','accueil','inscriptions','minerval','bulletins','discipline','examens','rapports','activite','personnel','parametres'],
   directeur:['menu','accueil','inscriptions','minerval','bulletins','discipline','examens','rapports','activite','personnel'],
   etudes:['menu','inscriptions','bulletins','discipline','examens','rapports','personnel'],
@@ -824,7 +852,7 @@ function appliquerRole(){const r=ROLE.role;document.body.classList.toggle('lectu
 $$('#nav a').forEach(a=>{a.dataset.t=(a.querySelector('span.l')||a.querySelector('span'))?.textContent||''});
 function initEcole(){const n=(S.cfg?.ecole||'M').trim();document.querySelector('.brand').dataset.i=n[0].toUpperCase()}
 function go(){let v=location.hash.slice(1);const ok=VUES[ROLE.role]||VUES.admin;if(!ok.includes(v))v=ok[0];S.view=v;try{initEcole()}catch{}
-  if(v==='activite'&&sb)chargerAct();if(v==='enfants'&&sb)chargerAbs();if(v==='personnel'&&sb&&ROLE.role==='admin')chargerPers();
+  if(v==='activite'&&sb)chargerAct();if(v==='enfants'&&sb)chargerAbs();if(v==='personnel'&&sb&&ROLE.role==='admin'){chargerPers();chargerInv()}if(v==='ecoles'&&sb&&SUPER)chargerEcoles();
   $$('section.v').forEach(s=>s.hidden=s.id!=='v-'+v);document.body.classList.toggle('sur-accueil',v==='menu');document.body.classList.toggle('rail',v==='menu');$('#logout')?.setAttribute('title','Se déconnecter');$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
   if(v==='parametres'&&!S.dirty)S.draft=null;render()}
 addEventListener('hashchange',go);
@@ -842,7 +870,7 @@ function render(){
   ['#e_classe','#p_classe','#bCl'].forEach(s=>fillClassSel($(s),false));
   if(parClasse()){const b=$('#bCl'),v=b.value;[...b.options].forEach(o=>{if(!(ROLE.classes||[]).includes(o.value))o.remove()});if([...b.options].some(o=>o.value===v))b.value=v}['#cEl','#sCl'].forEach(s=>fillClassSel($(s),true));
   if(!loaded&&S.view!=='parametres')return;
-  ({enfants:rEnf,accueil:rAcc,inscriptions:rIns,minerval:rMin,bulletins:rBul,parametres:rPar,activite:rAct,personnel:rPersF,menu:rMenu,discipline:rDisc,examens:rExam,rapports:rRap})[S.view]()}
+  ({enfants:rEnf,accueil:rAcc,inscriptions:rIns,minerval:rMin,bulletins:rBul,parametres:rPar,activite:rAct,personnel:rPersF,menu:rMenu,discipline:rDisc,examens:rExam,rapports:rRap,ecoles:()=>{}})[S.view]?.()}
 
 function rAcc(){
   const E=S.el.map(e=>({e,s:etat(e)}));const tot=E.reduce((a,x)=>a+x.s.frais,0),pay=E.reduce((a,x)=>a+x.s.p,0),du=E.reduce((a,x)=>a+x.s.du,0);
@@ -1265,8 +1293,8 @@ $('#c_fondX').onclick=async()=>{if(!db||!await ask('Revenir au fond par défaut 
   try{await db.doc('config/fond').set({image:''});S.fond='';fondPrev('');$('#c_fondX').hidden=true;$('#c_fondMsg').textContent='Fond par défaut rétabli.'}catch(e){$('#c_fondMsg').textContent='Échec : '+e.message}};
 
 /* accueil en zigzag */
-const ICO={enfants:'<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M14 20c0-2.6 1.4-4.6 3-4.6s3.5 2 3.5 4.6"/>',discipline:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',examens:'<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/>',rapports:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',accueil:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',inscriptions:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>',minerval:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/>',bulletins:'<path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',activite:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',personnel:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',parametres:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
-const TUI={enfants:['Mes enfants','Résultats, absences, paiements'],accueil:['Tableau de bord','Chiffres clés et retards de paiement'],inscriptions:['Inscriptions','Nouveaux élèves et fiches'],minerval:['Minerval','Paiements, reçus et situation'],bulletins:['Bulletins','Notes, résultats et bulletins'],activite:['Activité','Qui a fait quoi, et quand'],personnel:['Personnel','Fiches du personnel et comptes'],discipline:['Discipline','Appel, retards, sanctions, conduite'],examens:['Examens nationaux','ENAFEP, TENASOSP, EXETAT'],rapports:['Rapports','Effectifs, réussite, discipline'],parametres:['Paramètres','École, classes, minerval et cours']};
+const ICO={ecoles:'<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/>',enfants:'<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M14 20c0-2.6 1.4-4.6 3-4.6s3.5 2 3.5 4.6"/>',discipline:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',examens:'<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/>',rapports:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',accueil:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',inscriptions:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>',minerval:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/>',bulletins:'<path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',activite:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',personnel:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',parametres:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
+const TUI={ecoles:['Écoles','Écoles clientes, comptes et abonnements'],enfants:['Mes enfants','Résultats, absences, paiements'],accueil:['Tableau de bord','Chiffres clés et retards de paiement'],inscriptions:['Inscriptions','Nouveaux élèves et fiches'],minerval:['Minerval','Paiements, reçus et situation'],bulletins:['Bulletins','Notes, résultats et bulletins'],activite:['Activité','Qui a fait quoi, et quand'],personnel:['Personnel','Fiches du personnel et comptes'],discipline:['Discipline','Appel, retards, sanctions, conduite'],examens:['Examens nationaux','ENAFEP, TENASOSP, EXETAT'],rapports:['Rapports','Effectifs, réussite, discipline'],parametres:['Paramètres','École, classes, minerval et cours']};
 const ICQ={pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',ins:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>',app:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',not:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 function initiales(){const n=String(ROLE.nom||ROLE.email||'').split('@')[0].replace(/[._-]+/g,' ').trim().split(/\s+/);return((n[0]||'M')[0]+(n[1]?.[0]||'')).toUpperCase()}
 function alertes(){const A=[],t=today(),dow=new Date().getDay();
@@ -1375,6 +1403,37 @@ $('#pListe').addEventListener('click',async ev=>{if(!ev.target.hasAttribute('dat
   if(['professeur','titulaire'].includes(upd.role)&&!upd.classes.length){$('#pMsg').textContent='Cochez au moins une classe pour un professeur ou un titulaire.';return}
   const{error}=await sb.from('roles').update(upd).eq('user_id',tr.dataset.u);$('#pMsg').textContent=error?'Échec : '+refus(error):'Enregistré. La personne doit se reconnecter pour que son rôle s’applique.';if(!error)chargerPers()});
 $('#pRefresh').onclick=chargerPers;
+/* invitations (une personne est rattachée à l'école par son adresse e-mail) */
+const inChoix=()=>{$('#i_ch').innerHTML=['professeur','titulaire','parent'].includes($('#i_role').value)?`<p class="sm" style="margin:0 0 6px">${$('#i_role').value==='parent'?'Ses enfants :':'Ses classes :'}</p>`+choixCell({classes:[],enfants:[]},$('#i_role').value):''};
+$('#i_role').addEventListener('change',inChoix);$('#i_ch').addEventListener('input',ev=>{if(!ev.target.classList.contains('enf-q'))return;const q=ev.target.value.trim().toLowerCase();ev.target.closest('#i_ch').querySelectorAll('[data-n]').forEach(l=>l.hidden=!!q&&!l.dataset.n.includes(q))});
+let INV=[];
+async function chargerInv(){inChoix();const{data,error}=await sb.from('invitations').select('*').order('cree_le',{ascending:false});INV=error?[]:(data||[]);
+  $('#iListe').innerHTML=INV.length?`<h3 style="margin:6px 0 8px;font-size:16px">En attente (${INV.length})</h3><table class="stack"><thead><tr><th>Adresse</th><th>Rôle</th><th></th></tr></thead><tbody>${INV.map(i=>`<tr><td>${esc(i.email)}</td><td>${esc(ROLES_FR[i.role]||i.role)}</td><td><button type="button" class="lnk del" data-inv="${esc(i.email)}">Annuler</button></td></tr>`).join('')}</tbody></table>`:''}
+$('#iListe').addEventListener('click',async ev=>{const e=ev.target.dataset.inv;if(!e)return;if(!await ask('Annuler l\u2019ajout de '+e+' ?'))return;const{error}=await sb.rpc('annuler_invitation',{p_email:e});$('#iMsg').textContent=error?'Échec : '+refus(error):'Ajout annulé.';chargerInv()});
+$('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();const role=$('#i_role').value,m=$('#iMsg');
+  const ch=[...$('#i_ch').querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);
+  if(['professeur','titulaire'].includes(role)&&!ch.length){m.textContent='Cochez au moins une classe.';return}
+  if(role==='parent'&&!ch.length){m.textContent='Cochez au moins un enfant.';return}
+  const{data,error}=await sb.rpc('inviter',{p_email:$('#i_mail').value.trim(),p_role:role,p_classes:role==='parent'?[]:ch,p_enfants:role==='parent'?ch:[]});
+  if(error){m.textContent='Échec : '+(error.message||refus(error));return}
+  m.textContent=data==='compte'?'La personne est rattachée à votre école. Elle doit se reconnecter.':'Ajouté. Dès que son compte sera créé avec cette adresse, elle arrivera dans votre école.';
+  $('#i_mail').value='';chargerInv();chargerPers()});
+/* écoles (super-administrateur Elimu School) */
+let EC=[];const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,31);
+$('#ec_nom').addEventListener('input',()=>{const c=$('#e_code');if(!c.dataset.touche)c.value=slug($('#ec_nom').value)});$('#e_code').addEventListener('input',ev=>{ev.target.dataset.touche=1});
+async function chargerEcoles(){const z=$('#eListe');const{data,error}=await sb.rpc('liste_ecoles');if(error){z.innerHTML=`<p class="mut">Liste indisponible (${esc(error.message)}).</p>`;return}EC=data||[];
+  z.innerHTML=EC.length?`<table class="stack"><thead><tr><th>École</th><th>Code</th><th>Statut</th><th>Comptes</th><th>Élèves</th><th>Administrateurs</th><th></th></tr></thead><tbody>${EC.map(e=>`<tr><td><b>${esc(e.nom)}</b></td><td>${esc(e.id)}</td><td>${e.actif?'<span class="tag t-ok">Active</span>':'<span class="tag t-bad">Suspendue</span>'}</td><td>${num(e.comptes)}${num(e.invitations)?` <span class="mut sm">+ ${num(e.invitations)} en attente</span>`:''}</td><td>${num(e.eleves)}</td><td class="sm">${esc(e.administrateurs||'—')}</td><td style="white-space:nowrap"><button type="button" class="lnk" data-ad="${esc(e.id)}">+ Administrateur</button> <button type="button" class="lnk${e.actif?' del':''}" data-act="${esc(e.id)}" data-v="${e.actif?0:1}">${e.actif?'Suspendre':'Réactiver'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucune école.</p>'}
+$('#eRefresh').onclick=chargerEcoles;
+$('#eListe').addEventListener('click',async ev=>{const b=ev.target,m=$('#eMsg2');
+  if(b.dataset.act){const e=EC.find(x=>x.id===b.dataset.act),on=b.dataset.v==='1';if(!await ask(on?`Réactiver ${e.nom} ?`:`Suspendre ${e.nom} ? Plus personne de cette école ne pourra se connecter à ses données (elles sont conservées).`))return;
+    const{error}=await sb.rpc('activer_ecole',{p_id:e.id,p_actif:on});m.textContent=error?'Échec : '+error.message:(on?'École réactivée.':'École suspendue.');chargerEcoles()}
+  if(b.dataset.ad){const mail=prompt('Adresse e-mail du nouvel administrateur :');if(!mail)return;const{data,error}=await sb.rpc('ajouter_admin_ecole',{p_id:b.dataset.ad,p_email:mail});
+    m.textContent=error?'Échec : '+error.message:(data==='compte'?'Administrateur ajouté.':'Ajouté : créez son compte dans Supabase avec cette adresse.');chargerEcoles()}});
+$('#fEc').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('#eMsg');const nom=$('#ec_nom').value.trim(),code=$('#e_code').value.trim(),mail=$('#e_mail').value.trim();
+  if(!await ask(`Créer l'école « ${nom} » (code ${code}) avec ${mail} comme administrateur ?`))return;
+  const{data,error}=await sb.rpc('creer_ecole',{p_id:code,p_nom:nom,p_email_admin:mail});if(error){m.textContent='Échec : '+error.message;return}
+  m.textContent=data==='compte'?'École créée. Son administrateur peut se connecter.':'École créée. Créez maintenant le compte de l\u2019administrateur dans Supabase avec cette adresse.';
+  ev.target.reset();delete $('#e_code').dataset.touche;chargerEcoles()});
 
 /* données */
 const t0=setTimeout(()=>{if(!(S.rd.c&&S.rd.e&&S.rd.p&&S.rd.n))banner('Le chargement prend du temps. Vérifiez votre connexion ; les données apparaîtront dès qu\u2019elles arrivent.')},10000);
@@ -1394,6 +1453,7 @@ function makeDb(){
     COLL.forEach(c=>cache[c]=all[c]||new Map());COLL.forEach(emit)}
   let live=false,ready=null;
   sb.channel('docs-ecole').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+    {const r=(p.new&&p.new.collection)?p.new:(p.old||{});if(ECOLE&&r.ecole_id&&r.ecole_id!==ECOLE)return}
     if(p.eventType==='DELETE'){const r=p.old||{};if(r.collection){cache[r.collection]?.delete(r.id);emit(r.collection)}else load().catch(()=>{})}
     else{const r=p.new;(cache[r.collection]??=new Map).set(r.id,r.data);emit(r.collection)}
   }).subscribe(st=>{const was=live;live=st==='SUBSCRIBED';if(live&&!was&&ready)load().catch(()=>{})});
@@ -1413,14 +1473,22 @@ function afficheMarque(e){if(!e)return;const ok=typeof e.logo==='string'&&/^data
   const l=$('#lgLogo');l.hidden=!ok;if(ok)l.src=e.logo;
   const fo=typeof e.fond==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(e.fond);const ov=$('#ovLogin');ov.classList.toggle('photo',fo);ov.style.backgroundImage=fo?`url("${e.fond}")`:'';if(e.ecole){$('#lgNom').textContent=e.ecole;document.title=e.ecole}
   $('#lgSub').textContent=[e.ville,e.annee?'Année scolaire '+e.annee:''].filter(Boolean).join(' · ')}
+async function vitrine(){if(!ECOLE)return;try{const{data,error}=await sb.from('ecole_vitrine').select('*').eq('ecole_id',ECOLE).maybeSingle();if(!error&&data)try{localStorage.setItem('ecole_pub',JSON.stringify(data))}catch{}}catch{}}
 async function marqueLogin(){try{afficheMarque(JSON.parse(localStorage.getItem('ecole_pub')||'null'))}catch{}
   try{const{data}=await sb.from('ecole_publique').select('*').eq('id',1).maybeSingle();if(data){afficheMarque(data);try{localStorage.setItem('ecole_pub',JSON.stringify(data))}catch{}}}catch{}}
 async function demarrer(session){
   $('#ovLogin').hidden=true;$('#who').textContent=session.user.email;$('#logout').hidden=false;MOI=session.user.id;
   const{data:r,error:re}=await sb.from('roles').select('*').eq('user_id',MOI).maybeSingle();
   if(re)ROLE={role:'admin',classes:[],sansRoles:true};else ROLE=r||{role:'aucun',classes:[]};
+  ECOLE=ROLE.ecole_id||null;SUPER=false;
+  try{const{data:cx,error:ce}=await sb.rpc('mon_contexte');const c=Array.isArray(cx)?cx[0]:cx;
+    if(!ce&&c){SUPER=!!c.super;ECOLE=c.ecole_id||null;
+      if(c.ecole_id&&!c.ecole_active&&!SUPER){clearTimeout(t0);attente('École suspendue','L\u2019accès de votre école à Elimu School est suspendu. Le responsable de l\u2019école peut contacter Elimu School pour le rétablir.');return}
+      if(!c.ecole_id&&!re)ROLE.role='aucun'}}catch{}
+  if(SUPER){VUES[ROLE.role]=[...new Set([...(VUES[ROLE.role]||VUES.aucun),'ecoles'])];VUES[ROLE.role].includes('menu')||VUES[ROLE.role].unshift('menu')}
   $('#who').textContent=session.user.email+' · '+ROLES_FR[ROLE.role]+(ROLE.sansRoles?' (rôles non activés)':'');
-  if(ROLE.role==='aucun'){clearTimeout(t0);$('#ovAucun').hidden=false;return}
+  if(ROLE.role==='aucun'&&!SUPER){clearTimeout(t0);attente('Compte en attente','Votre compte existe mais n\u2019est rattaché à aucune école, ou n\u2019a pas encore de rôle. Demandez à l\u2019administrateur de votre école de vous ajouter (menu Personnel), puis reconnectez-vous.');return}
+  vitrine();
   appliquerRole();
   db=makeDb();
   try{await db.ready}catch(e){clearTimeout(t0);banner('Connexion à la base impossible : '+e.message+'. Vérifiez la configuration (GUIDE.html, étape 2).');return}
