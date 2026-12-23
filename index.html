@@ -362,7 +362,7 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
     </div>
     <p class="mut sm" style="margin:6px 0 0">Payé une seule fois à l'inscription, en dehors des tranches du minerval. Les anciens élèves et les redoublants n'en paient pas ; les élèves transférés, oui.</p>
   </div>
-  <div class="card">
+  <div class="card" hidden style="display:none">
     <h3>Fond d'écran de la page de connexion</h3>
     <p class="mut sm" style="margin:4px 0 12px">Photo affichée derrière le formulaire de connexion (l'école, la cour, un paysage…). Seul l'administrateur peut la changer. Réduite automatiquement.</p>
     <div class="row" style="gap:16px;align-items:center">
@@ -681,10 +681,14 @@ td.n{white-space:nowrap}
 #ovLogin button.pri{width:100%}
 .ov pre{background:var(--soft);padding:10px;border-radius:8px;font-size:12px;white-space:pre}
 </style>
-<div class="ov" id="ovLogin" hidden><form class="card" id="fLogin">
+<dialog id="film" aria-label="Vidéo de présentation d’Elimu School"><button type="button" id="filmX" aria-label="Fermer la vidéo">Fermer</button><video controls playsinline preload="none" poster="/video/affiche.jpg" data-src="/video/elimu-school.mp4"></video></dialog>
+<div class="ov" id="ovLogin" hidden>
+<svg class="hz" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><radialGradient id="hzr"><stop offset="0" stop-color="#FFB81C" stop-opacity=".55"/><stop offset="1" stop-color="#FFB81C" stop-opacity="0"/></radialGradient></defs><g class="sol"><circle cx="420" cy="640" r="420" fill="url(#hzr)"/><circle cx="420" cy="620" r="130" fill="#FFB81C"/></g><path d="M700 700C940 600 1200 620 2400 720V900H700Z" fill="#1D5FD1" opacity=".5"/><path class="pg1" d="M-1000 720C130 580 300 620 420 710V900H-1000Z"/><path class="pg2" d="M420 710C540 620 710 600 880 680C950 712 1000 780 1030 900H420Z"/></svg>
+<div class="lgV"><img src="marque/elimu-logo-fond-sombre.svg" alt="Elimu School" width="172" height="44"><p class="acc">Toute votre école, dans une seule application.</p><p class="dsc">Inscriptions, minerval, bulletins officiels et espace parents, sur ordinateur et sur téléphone.</p><div class="lgA"><button type="button" class="dem" data-film><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>Découvrir en vidéo</button><a class="dem2" href="/demo/">Voir la démonstration</a></div></div>
+<form class="card" id="fLogin">
   <button type="button" id="lgTheme" role="switch" aria-checked="false" aria-label="Mode clair" title="Changer le thème (clair / sombre)"><span class="k"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button>
-  <div class="lgb"><img id="lgLogo" alt="Logo de l'école" hidden><h1 id="lgNom">Gestion scolaire</h1><div id="lgSub"></div></div>
-  <p class="lgt">Bon retour ! Connectez-vous à votre compte</p>
+  <div class="lgb"><img id="lgLogo" alt="Logo de l'école" hidden><div><h1 id="lgNom">Connexion</h1><div id="lgSub"></div></div></div>
+  <p class="lgt">Accédez à l’espace de votre école.</p>
   <div style="display:grid;gap:14px">
     <label class="fld"><span class="sr">Adresse e-mail</span><input id="lg_mail" type="email" autocomplete="username" placeholder="Adresse e-mail" required><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></label>
     <label class="fld"><span class="sr">Mot de passe</span><input id="lg_pass" type="password" autocomplete="current-password" placeholder="Mot de passe" required><button type="button" class="eye" id="lgEye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label>
@@ -693,7 +697,7 @@ td.n{white-space:nowrap}
   <div class="acts"><button class="pri" type="submit">Se connecter</button></div>
   <p class="sm" id="lgMsg" style="color:#ff9c8f;margin:8px 0 0;min-height:1em;text-align:center"></p>
   <p class="mut sm" style="text-align:center;margin:4px 0 0">Mot de passe oublié ? Adressez-vous à l'administration de l'école.</p>
-<div class="lgPow">Propulsé par <img class="cl" src="marque/elimu-logo-couleur.svg" alt="Elimu School"><img class="sb" src="marque/elimu-logo-fond-sombre.svg" alt="Elimu School"></div></form></div>
+<p class="lgF"><button type="button" data-film>Découvrir Elimu School en vidéo</button></p><p class="lgD">Votre école n’est pas encore cliente ?<br><a href="mailto:contact@elimu-school.com?subject=Demande%20de%20d%C3%A9monstration%20Elimu%20School">Demander une démonstration</a></p></form></div>
 <div class="ov" id="ovAucun" hidden><div class="card"><h2>Compte en attente</h2><p>Votre compte existe mais n'a pas encore de rôle. Demandez au responsable de l'école de vous en attribuer un (menu Personnel), puis reconnectez-vous.</p><div class="acts"><button class="pri" id="aucunOut">Se déconnecter</button></div></div></div>
 <div class="ov" id="ovSetup" hidden><form class="card" id="fSetup">
   <h2>Première configuration</h2>
@@ -1471,7 +1475,7 @@ function makeDb(){
 /* nom et logo sur la page de connexion */
 function afficheMarque(e){if(!e)return;const ok=typeof e.logo==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(e.logo);
   const l=$('#lgLogo');l.hidden=!ok;if(ok)l.src=e.logo;
-  const fo=typeof e.fond==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(e.fond);const ov=$('#ovLogin');ov.classList.toggle('photo',fo);ov.style.backgroundImage=fo?`url("${e.fond}")`:'';if(e.ecole){$('#lgNom').textContent=e.ecole;document.title=e.ecole}
+  if(e.ecole){$('#lgNom').textContent=e.ecole;document.title=e.ecole}
   $('#lgSub').textContent=[e.ville,e.annee?'Année scolaire '+e.annee:''].filter(Boolean).join(' · ')}
 async function vitrine(){if(!ECOLE)return;try{const{data,error}=await sb.from('ecole_vitrine').select('*').eq('ecole_id',ECOLE).maybeSingle();if(!error&&data)try{localStorage.setItem('ecole_pub',JSON.stringify(data))}catch{}}catch{}}
 async function marqueLogin(){try{afficheMarque(JSON.parse(localStorage.getItem('ecole_pub')||'null'))}catch{}
@@ -1527,7 +1531,7 @@ $('#logout').onclick=$('#aucunOut').onclick=async()=>{await sb.auth.signOut();lo
   if(!CFG.url||!CFG.cle||!window.supabase){setup();return}
   try{sb=supabase.createClient(CFG.url,CFG.cle)}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
   const{data:{session}}=await sb.auth.getSession();
-  if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();return}
+  if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();return}
   demarrer(session);
 })();
 }
@@ -1758,7 +1762,61 @@ html[data-theme=light] body #ovLogin .lgt{color:#0F2F66}
 html[data-theme=light] body #ovLogin .mut{color:#41587F!important}
 body:has(#ovLogin:not([hidden])) .hm-fab{display:none!important}
 html body #ovLogin:not(.photo)::before{background:linear-gradient(180deg,rgb(7 26 61/0),rgb(7 26 61/.35))!important}
+
+/* ===== connexion « Horizon » : présentation Elimu School + formulaire ===== */
+html body #ovLogin:not([hidden]){display:grid;grid-template-columns:1.2fr 1fr;align-items:center;justify-items:center;padding:0;overflow:auto;background:#0B2452!important}
+html body #ovLogin::before{display:none!important}
+#ovLogin .hz{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#ovLogin .pg1{fill:#FFFFFF}#ovLogin .pg2{fill:#DCE8FB}
+html[data-theme=dark] #ovLogin .pg1{fill:#24477F}html[data-theme=dark] #ovLogin .pg2{fill:#1A3768}
+#ovLogin .sol{animation:lever 1.8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lever{from{transform:translateY(230px)}to{transform:none}}
+#ovLogin .lgV{position:relative;align-self:start;justify-self:start;padding:48px 24px 0 clamp(28px,5vw,88px);color:#fff;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+#ovLogin .lgV img{display:block;height:44px;width:auto}
+#ovLogin .acc{font-size:clamp(34px,3.7vw,58px);font-weight:800;line-height:1.12;letter-spacing:-.02em;margin:clamp(32px,9vh,84px) 0 0;max-width:11.5em;text-wrap:balance;color:#fff}
+#ovLogin .dsc{font-size:18px;line-height:1.5;color:#DCE8FB;max-width:480px;margin:16px 0 26px}
+#ovLogin .dem{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;background:#FFB81C;color:#0F2F66;font-weight:700;font-size:15px;text-decoration:none}
+#ovLogin .dem:hover{background:#FFC647}#ovLogin .dem:focus-visible{outline:3px solid #fff;outline-offset:3px}
+html:root body #ovLogin .card{width:min(420px,calc(100% - 32px));max-width:none;margin:24px 0;padding:30px 30px 24px;border-radius:16px;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;background:light-dark(#FFFFFF,#0F2A5A);color:light-dark(#0F2F66,#EAF1FD);box-shadow:0 30px 70px rgb(4 16 42/.5)}
+html body #ovLogin .lgb{display:flex;align-items:center;gap:14px;text-align:left;margin:0 70px 0 0}
+html body #lgLogo:not([hidden]){width:56px;height:56px;flex:none;margin:0;padding:4px;border-radius:12px;box-shadow:0 0 0 1px #C6D6F0}
+html body #lgNom{font-size:24px;letter-spacing:-.01em}
+html:root body #lgSub{color:light-dark(#41587F,#AFC2E4)!important;font-size:13px;margin-top:2px}
+html:root body #ovLogin .lgt{border:0;padding:0;margin:10px 0 18px;text-align:left;font-weight:400;font-size:15px;color:light-dark(#41587F,#AFC2E4)}
+html:root body #ovLogin .fld input{height:48px;border-radius:12px;background:light-dark(#FFFFFF,#0B2149);color:light-dark(#0F2F66,#FFFFFF);border-color:light-dark(#7E97C2,#5C7AB3)}
+html:root body #ovLogin .fld input::placeholder{color:light-dark(#41587F,#AFC2E4)}
+html:root body #ovLogin .fld>svg,html:root body #ovLogin .eye svg{stroke:light-dark(#41587F,#AFC2E4)}
+#ovLogin .fld>svg{top:13px!important}#ovLogin .eye{top:2px!important}
+html[data-theme] body #ovLogin .fld input:focus{border-color:light-dark(#1D5FD1,#8FB3F2)}
+#ovLogin .mem input{color-scheme:light}
+html:root body #ovLogin .mem{color:light-dark(#0F2F66,#EAF1FD)}html body #ovLogin .mem input{accent-color:#1D5FD1}
+html body #ovLogin button.pri{background:#1D5FD1;color:#fff}
+html:root body #ovLogin .mut{color:light-dark(#41587F,#AFC2E4)!important}
+html:root body #lgMsg{color:light-dark(#96201A,#FF9C8F)!important}
+#ovLogin .lgD{margin:16px 0 0;padding-top:16px;border-top:1px solid light-dark(#C6D6F0,#25467F);text-align:center;font-size:14px;line-height:1.5;color:light-dark(#41587F,#AFC2E4)}
+#ovLogin .lgD a{color:light-dark(#1D5FD1,#8FB3F2);font-weight:700}
+html:root body #lgTheme{background:light-dark(#DCE8FB,#0B2149);border-color:light-dark(#C6D6F0,#5C7AB3)}html body #lgTheme .k{background:#1D5FD1}
+@media(max-width:900px){
+html body #ovLogin:not([hidden]){grid-template-columns:1fr;align-content:start}
+#ovLogin .lgV{padding:22px 22px 0;justify-self:stretch}#ovLogin .lgV img{height:36px}
+#ovLogin .acc{font-size:27px;margin-top:18px}#ovLogin .dsc,#ovLogin .dem{display:none}
+html:root body #ovLogin .card{margin:20px 0 32px;padding:24px 20px 20px}}
+@media(prefers-reduced-motion:reduce){#ovLogin .sol{animation:none}}
+
+#ovLogin .lgA{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+html body #ovLogin button.dem{gap:10px;border:0;width:auto;cursor:pointer;font-family:inherit;background:#FFB81C;color:#0F2F66}
+#ovLogin .dem2{color:#fff;font-weight:700;font-size:15px;text-underline-offset:4px;padding:12px 0}#ovLogin .dem2:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#ovLogin .lgF{display:none}
+#film{position:fixed;inset:0;margin:auto;width:min(1080px,94vw);max-width:none;padding:0;border:0;background:transparent;overflow:visible}
+#film::backdrop{background:rgb(6 18 44/.86)}
+#film video{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;background:#0B2452}
+html body #filmX{display:block;width:auto;min-height:44px;margin:0 0 10px auto;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#0F2F66;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+@media(max-width:900px){#ovLogin .lgA{display:none}#ovLogin .lgF{display:block;margin:10px 0 0;text-align:center}
+html:root body #ovLogin .lgF button{width:auto;min-height:44px;padding:0 8px;border:0;background:none;box-shadow:none;font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:underline;color:light-dark(#1D5FD1,#8FB3F2);cursor:pointer}#ovLogin .lgD{margin-top:6px}}
 </style>
+<script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
+document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
+document.getElementById('filmX').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>v.pause())})()</script>
 
 <style>
 #demoBar{position:fixed;top:0;left:0;right:0;z-index:10000;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#0F2F66;color:#fff;font:600 14px/1.3 "Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 4px 14px rgb(0 0 0/.25)}
