@@ -1,19 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<link rel="icon" type="image/png" sizes="32x32" href="marque/favicon-32.png">
-<link rel="apple-touch-icon" href="marque/apple-touch-icon.png">
-<meta name="theme-color" content="#0F2F66">
-<link rel="preload" href="marque/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
-
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>try{var t=localStorage.getItem("ecole_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 
-
-
-
+<meta name="theme-color" content="#0F2F66">
+<link rel="icon" type="image/png" sizes="32x32" href="marque/favicon-32.png">
+<link rel="preload" href="marque/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="apple-touch-icon" href="marque/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Elimu School">
@@ -672,7 +668,7 @@ td.n{white-space:nowrap}
   <div class="acts"><button class="pri" type="submit">Se connecter</button></div>
   <p class="sm" id="lgMsg" style="color:#ff9c8f;margin:8px 0 0;min-height:1em;text-align:center"></p>
   <p class="mut sm" style="text-align:center;margin:4px 0 0">Mot de passe oublié ? Adressez-vous à l'administration de l'école.</p>
-</form></div>
+<div class="lgPow">Propulsé par <img class="cl" src="marque/elimu-logo-couleur.svg" alt="Elimu School"><img class="sb" src="marque/elimu-logo-fond-sombre.svg" alt="Elimu School"></div></form></div>
 <div class="ov" id="ovAucun" hidden><div class="card"><h2>Compte en attente</h2><p>Votre compte existe mais n'a pas encore de rôle. Demandez au responsable de l'école de vous en attribuer un (menu Personnel), puis reconnectez-vous.</p><div class="acts"><button class="pri" id="aucunOut">Se déconnecter</button></div></div></div>
 <div class="ov" id="ovSetup" hidden><form class="card" id="fSetup">
   <h2>Première configuration</h2>
@@ -1614,7 +1610,8 @@ html body .hm-fab[aria-expanded=true]{transform:rotate(45deg)}
 html body #nav{background:#0a3a5a!important;border-top:0}
 }
 </style>
-<style>/* ===== Charte officielle Elimu School « Horizon » (version de démonstration) ===== */
+<style id="charteElimu">
+/* ===== Charte officielle Elimu School « Horizon » (version de démonstration) ===== */
 @font-face{font-family:"Plus Jakarta Sans";src:url("marque/plus-jakarta-sans.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
 html:root{
   --bg:light-dark(#EEF4FE,#071A3D);--card:light-dark(#FFFFFF,#0F2A5A);--ink:light-dark(#0F2F66,#EAF1FD);--mut:light-dark(#41587F,#AFC2E4);
@@ -1678,6 +1675,21 @@ html body .tag.t-bad{background:#FDDEDC;color:#96201A}
 .hm h2,.hm-t h2,.hm-lbl,.hm-ac b,.hm-t2 .n,.hm-t2 b,html body .kpi b{font-family:"Plus Jakarta Sans",system-ui,sans-serif!important;font-weight:800;letter-spacing:-.01em}
 .hm-lbl{font-weight:700}
 .hm-av{background:#1D5FD1!important;color:#fff!important}
+
+/* connexion */
+html body #lgNom{color:light-dark(#0F2F66,#FFFFFF)!important;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800}
+html body .lgt{font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.lgPow{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;font:600 12px "Plus Jakarta Sans",system-ui,sans-serif;color:light-dark(#41587F,#AFC2E4)}
+.lgPow img{height:22px;width:auto}.lgPow .sb{display:none}
+html[data-theme=dark] .lgPow .cl{display:none}html[data-theme=dark] .lgPow .sb{display:block}
+html body #ovLogin:not(.photo){background:radial-gradient(circle at 12% 18%,rgba(29,95,209,.9),transparent 38%),radial-gradient(circle at 88% 85%,rgba(29,95,209,.55),transparent 36%),radial-gradient(circle at 85% 10%,rgba(255,184,28,.22),transparent 24%),#0B2452!important}
+html[data-theme=light] body #ovLogin .card{background:rgb(255 255 255/.92);border-color:#FFFFFF;color:#0F2F66}
+html body #ovLogin .fld input{border-color:light-dark(#7E97C2,rgb(220 232 251/.45))}
+html body #ovLogin .fld input:focus{border-color:#1D5FD1;box-shadow:0 0 0 4px rgb(29 95 209/.25)}
+html[data-theme=light] body #ovLogin .lgt{color:#0F2F66}
+html[data-theme=light] body #ovLogin .mut{color:#41587F!important}
+body:has(#ovLogin:not([hidden])) .hm-fab{display:none!important}
+html body #ovLogin:not(.photo)::before{background:linear-gradient(180deg,rgb(7 26 61/0),rgb(7 26 61/.35))!important}
 </style>
 
 <style>
