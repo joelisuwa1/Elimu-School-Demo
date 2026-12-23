@@ -296,6 +296,10 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
     </div>
     <div id="situation"></div>
   </div>
+  <div class="card" id="dmCarte" hidden>
+    <h3 id="dmTitre" style="margin-bottom:4px"></h3><p class="mut sm" id="dmSous" style="margin:0 0 8px"></p>
+    <div id="dmListe"></div><p class="sm" id="dmMsg" role="status" style="margin:8px 0 0"></p>
+  </div>
   <div class="card">
     <h3 style="margin-bottom:8px">Journal des paiements</h3>
     <div class="scroll" id="journal"></div>
@@ -401,7 +405,7 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
   <div class="card">
     <div class="row">
       <label style="flex:1 1 220px">Personne<select id="aQui"><option value="">Tout le personnel</option></select></label>
-      <label style="flex:1 1 200px">Type<select id="aType"><option value="">Tout</option><option value="paiements">Caisse (paiements)</option><option value="eleves">Inscriptions</option><option value="notes">Notes et bulletins</option><option value="conduite">Conduite</option><option value="resultats">Délibérations et examens</option><option value="discipline">Discipline</option><option value="personnel">Fiches du personnel</option><option value="clotures">Clôture des périodes</option><option value="config">Paramètres</option></select></label>
+      <label style="flex:1 1 200px">Type<select id="aType"><option value="">Tout</option><option value="paiements">Caisse (paiements)</option><option value="demandes">Demandes de la caisse</option><option value="eleves">Inscriptions</option><option value="notes">Notes et bulletins</option><option value="conduite">Conduite</option><option value="resultats">Délibérations et examens</option><option value="discipline">Discipline</option><option value="personnel">Fiches du personnel</option><option value="clotures">Clôture des périodes</option><option value="config">Paramètres</option></select></label>
       <button id="aRefresh">Actualiser</button>
     </div>
     <p class="mut sm" style="margin:10px 0 0">Chaque création, modification ou suppression est enregistrée automatiquement par la base de données, avec le compte qui l'a faite. Personne ne peut modifier ni effacer ce journal.</p>
@@ -437,7 +441,7 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
       <li><b>Chef d'établissement (préfet / directeur)</b> : voit tout, y compris le journal d'activité, mais ne modifie rien.</li>
       <li><b>Directeur des études</b> : notes de toutes les classes, délibérations, clôture des périodes, examens nationaux, rapports. Ne voit pas la caisse.</li>
       <li><b>Directeur de discipline</b> : appel, retards, sanctions et conduite de toutes les classes.</li>
-      <li><b>Économe / Caisse</b> : inscriptions et paiements. Ne voit pas les bulletins.</li>
+      <li><b>Économe / Caisse</b> : inscriptions et paiements. Pour corriger ou annuler un paiement, il lui faut l’accord de l’administrateur ou du chef d’établissement. Ne voit pas les bulletins.</li>
       <li><b>Secrétaire</b> : inscriptions et fiches des élèves, fiches du personnel, listes des examens nationaux. Ne voit ni la caisse ni les notes.</li>
       <li><b>Titulaire de classe</b> : pour ses classes, notes, conduite, appel et sanctions.</li>
       <li><b>Professeur</b> : saisit les notes de ses classes seulement.</li>
@@ -647,7 +651,8 @@ td.n{white-space:nowrap}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.5);display:grid;place-items:center;padding:16px;z-index:9}
 #dlg .card{max-width:460px;width:100%}
 </style>
-<div id="dlg" hidden><div class="card"><p id="dlgT" style="margin-top:0"></p><div class="acts"><button class="pri" id="dlgOk">Confirmer</button><button id="dlgNo">Annuler</button></div></div></div>
+<div id="veille" role="alertdialog" aria-labelledby="veilleT" hidden><div class="card"><h2 id="veilleT">Êtes-vous toujours là ?</h2><p>Pour protéger les données de l’école, vous serez déconnecté dans <b><span id="veilleS">60</span> secondes</b>.</p><div class="acts"><button type="button" class="pri" id="veilleOk">Rester connecté</button></div></div></div>
+<div id="dlg" hidden><div class="card"><p id="dlgT" style="margin-top:0"></p><label id="dlgL" hidden><span id="dlgLT">Raison</span><textarea id="dlgM" rows="3" maxlength="300"></textarea></label><p class="sm" id="dlgE" role="alert" style="margin:6px 0 0"></p><div class="acts"><button class="pri" id="dlgOk">Confirmer</button><button id="dlgNo">Annuler</button></div></div></div>
 
 <style>
 .ov{position:fixed;inset:0;background:var(--brand);display:grid;place-items:center;padding:16px;z-index:20;overflow:auto}
@@ -723,14 +728,15 @@ let rows;try{rows=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!Arra
   try{localStorage.setItem(K,JSON.stringify(rows))}catch(e){}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(rows))}catch(e){}};
 const has=(a,c)=>a.includes(c);
-const LIRE={admin:()=>true,directeur:()=>true,etudes:c=>has(['config','clotures','eleves','notes','conduite','resultats','discipline','personnel'],c),discipline:c=>has(['config','clotures','eleves','discipline','conduite'],c),caisse:c=>has(['config','eleves','paiements'],c),secretaire:c=>has(['config','eleves','personnel','resultats'],c),
+const LIRE={admin:()=>true,directeur:()=>true,etudes:c=>has(['config','clotures','eleves','notes','conduite','resultats','discipline','personnel'],c),discipline:c=>has(['config','clotures','eleves','discipline','conduite'],c),caisse:c=>has(['config','eleves','paiements','demandes'],c),secretaire:c=>has(['config','eleves','personnel','resultats'],c),
  titulaire:(c,d)=>has(['config','clotures'],c)||(has(['eleves','notes','conduite','discipline','resultats'],c)&&R.classes.includes(d.classeId)),professeur:(c,d)=>has(['config','clotures'],c)||(has(['eleves','notes'],c)&&R.classes.includes(d.classeId))};
 const ECR={admin:()=>true,etudes:c=>has(['notes','conduite','resultats','clotures'],c),discipline:c=>has(['discipline','conduite'],c),caisse:c=>has(['eleves','paiements'],c),secretaire:c=>has(['eleves','personnel','resultats'],c),titulaire:(c,d)=>has(['notes','conduite','discipline'],c)&&R.classes.includes(d.classeId),professeur:(c,d)=>c==='notes'&&R.classes.includes(d.classeId)};
 const lit=r=>R.role==='parent'?(has(['config','clotures'],r.collection)||(has(['eleves','notes','conduite','resultats'],r.collection)&&R.enfants.includes(r.id))||(r.collection==='paiements'&&R.enfants.includes(r.data.eleveId))||(r.collection==='discipline'&&r.data.type==='sanction'&&R.enfants.includes(r.data.eleveId))):(LIRE[R.role]||(()=>false))(r.collection,r.data);
-const peutSuppr=r=>R.role==='admin'||(R.role==='caisse'&&r.collection==='paiements')||(R.role==='discipline'&&r.collection==='discipline')||(R.role==='secretaire'&&r.collection==='personnel');
+const peutSuppr=r=>R.role==='admin'||(R.role==='discipline'&&r.collection==='discipline')||(R.role==='secretaire'&&r.collection==='personnel');
 const COMPTES=[['admin@exemple.cd','admin','Administrateur'],['prefet@exemple.cd','directeur','M. NDAYE'],['etudes@exemple.cd','etudes','Mme LUKUSA'],['discipline@exemple.cd','discipline','M. LONGO'],['caisse@exemple.cd','caisse','M. MAKIESE'],['secretariat@exemple.cd','secretaire','Mme NSIMBA'],['titulaire@exemple.cd','titulaire','Mme KABEYA'],['parent@exemple.cd','parent','Parent MUKENDI']];
 function q(t){const st={op:'select',f:[]};const b={select(){return b},order(){return b},limit(){return b},range(a,z){st.r=[a,z];return b},eq(k,v){st.f.push([k,v]);return b},in(){return b},maybeSingle(){st.single=1;return b},single(){st.single=1;return b},
  upsert(r){const L=Array.isArray(r)?r:[r];for(const x of L)if(!(ECR[R.role]||(()=>false))(x.collection,x.data))return Promise.resolve({error:{message:'Démonstration : ce rôle n\u2019a pas le droit de modifier ces données.',code:'42501'}});
+   if(R.role==='caisse'&&L.some(x=>x.collection==='paiements'&&rows.some(y=>y.collection==='paiements'&&y.id===x.id)))return Promise.resolve({error:{message:'permission',code:'42501'}});
    for(const x of L){const i=rows.findIndex(y=>y.collection===x.collection&&y.id===x.id);const v={collection:x.collection,id:x.id,data:x.data};if(i>=0)rows[i]=v;else rows.push(v)}save();setTimeout(()=>window.__demoNotify&&window.__demoNotify(),30);return Promise.resolve({error:null})},
  insert(r){return b.upsert(r)},update(){st.op='update';return b},delete(){st.op='delete';return b},
  then(res,rej){let out;
@@ -743,8 +749,19 @@ function q(t){const st={op:'select',f:[]};const b={select(){return b},order(){re
   else{let L=rows.filter(lit).filter(r=>st.f.every(([k,v])=>r[k]===v));if(st.single){out={data:L[0]||null,error:null}}else{const r=st.r||[0,99999];out={data:L.slice(r[0],r[1]+1),error:null}}}
   return Promise.resolve(out).then(res,rej)}};return b}
 const subs=[];window.__demoNotify=()=>subs.forEach(f=>{try{f()}catch(e){}});
+/* demandes de la caisse : mêmes règles que docs/securite-caisse.sql */
+function dem(n,a){if(!['demander_paiement','retirer_demande','decider_demande'].includes(n))return null;const no=m=>({data:null,error:{message:m}}),le=new Date().toISOString(),moi=R.role+'@exemple.cd';const D=rows.find(r=>r.collection==='demandes'&&r.id===a.p_id),P=id=>rows.find(r=>r.collection==='paiements'&&r.id===id);
+ if(n==='demander_paiement'){const p=P(a.p_paiement);if(R.role!=='caisse'||!p)return no('Demande impossible.');if(rows.some(r=>r.collection==='demandes'&&r.data.paiementId===p.id&&r.data.statut==='attente'))return no('Une demande attend déjà une réponse pour ce reçu.');
+  let ap=null;if(a.p_type==='correction'){ap={};for(const k in a.p_apres)if(String(a.p_apres[k]??'')!==String(p.data[k]??''))ap[k]=a.p_apres[k]}
+  rows.push({collection:'demandes',id:'d'+Date.now(),data:{type:a.p_type,paiementId:p.id,recu:p.data.recu,motif:a.p_motif,avant:{...p.data},apres:ap,statut:'attente',parId:R.role,par:moi,le}})}
+ else if(!D||D.data.statut!=='attente')return no('Cette demande a déjà reçu une réponse.');
+ else if(n==='retirer_demande'){if(R.role!=='caisse')return no('Impossible.');D.data={...D.data,statut:'retiree',decideLe:le}}
+ else{if(!['admin','directeur'].includes(R.role))return no('Seule la direction peut répondre à une demande.');const p=P(D.data.paiementId);
+  if(a.p_ok){if(!p)return no('Ce paiement a changé depuis la demande.');if(D.data.type==='annulation')rows.splice(rows.indexOf(p),1);else{const av={};for(const k in D.data.apres)av[k]=p.data[k]??'';p.data={...p.data,...D.data.apres,historique:[...(p.data.historique||[]),{le,par:D.data.par,valide:moi,avant:av}]}}}
+  D.data={...D.data,statut:a.p_ok?'acceptee':'refusee',decidePar:moi,decideLe:le,note:a.p_note||''}}
+ save();return{data:'ok',error:null}}
 const mock={createClient(){return{from:q,
- rpc:async n=>({data:n==='mes_absences'?rows.filter(r=>r.collection==='discipline'&&r.data.type==='appel').flatMap(r=>Object.entries(r.data.st||{}).filter(([k])=>R.enfants.includes(k)).map(([k,v])=>({eleve_id:k,jour:r.data.date,statut:v}))):[],error:null}),
+ rpc:async(n,a)=>dem(n,a)||({data:n==='mes_absences'?rows.filter(r=>r.collection==='discipline'&&r.data.type==='appel').flatMap(r=>Object.entries(r.data.st||{}).filter(([k])=>R.enfants.includes(k)).map(([k,v])=>({eleve_id:k,jour:r.data.date,statut:v}))):[],error:null}),
  channel(){const c={on(){return c},subscribe(cb){setTimeout(()=>cb&&cb('SUBSCRIBED'),10);return c}};return c},removeChannel(){},
  auth:{getSession:async()=>({data:{session:{user:{id:'demo',email:R.role+'@exemple.cd'}}}}),signInWithPassword:async()=>({data:{},error:null}),signOut:async()=>{},onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}}}}}};
 try{Object.defineProperty(window,'supabase',{get(){return mock},set(){},configurable:false})}catch(e){}
@@ -765,7 +782,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const fdate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
-const S={cfg:null,el:[],pa:[],no:{},conduite:{},resultats:{},discipline:{},personnel:{},clot:{},rd:{c:0,e:0,p:0,n:0},view:'accueil',edit:null,draft:null,dirty:false};
+const S={cfg:null,el:[],pa:[],no:{},conduite:{},resultats:{},discipline:{},personnel:{},demandes:{},clot:{},rd:{c:0,e:0,p:0,n:0},view:'accueil',edit:null,draft:null,dirty:false};
 let db=null,dl=null;
 const cur=()=>S.cfg?.devise||'USD';
 const money=n=>{const c=cur();const s=(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:c==='USD'?2:0,maximumFractionDigits:2});return c==='USD'?s+' $':s+' FC'};
@@ -775,7 +792,11 @@ const nomEl=e=>[e.nom,e.postnom,e.prenom].filter(Boolean).join(' ');
 const banner=t=>{$('#banner').hidden=!t;$('#bannerTxt').textContent=t||''};
 $('#hDate').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
-function ask(t){return new Promise(r=>{$('#dlgT').textContent=t;$('#dlg').hidden=false;const done=v=>{$('#dlg').hidden=true;$('#dlgOk').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgOk').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)})}
+function ask(t){return new Promise(r=>{$('#dlgL').hidden=true;$('#dlgE').textContent='';$('#dlgT').textContent=t;$('#dlg').hidden=false;const done=v=>{$('#dlg').hidden=true;$('#dlgOk').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgOk').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)})}
+/* question avec une raison à écrire ; renvoie le texte, ou null si on annule */
+function askMotif(t,lab,oblig){return new Promise(r=>{$('#dlgT').textContent=t;$('#dlgLT').textContent=lab;$('#dlgM').value='';$('#dlgE').textContent='';$('#dlgL').hidden=false;$('#dlg').hidden=false;$('#dlgM').focus();
+  const done=v=>{$('#dlg').hidden=true;$('#dlgL').hidden=true;$('#dlgOk').onclick=$('#dlgNo').onclick=null;r(v)};
+  $('#dlgOk').onclick=()=>{const v=$('#dlgM').value.trim();if(oblig&&v.length<5){$('#dlgE').textContent='Écrivez la raison en quelques mots.';$('#dlgM').focus();return}done(v)};$('#dlgNo').onclick=()=>done(null)})}
 
 /* ---------- calculs minerval ---------- */
 const INS='Frais d\u2019inscription';
@@ -954,8 +975,36 @@ function rMin(){
   $('#situation').innerHTML=L.length?`<table class="stack"><thead><tr><th>Élève</th><th>Classe</th>${insOn()?'<th>Inscription</th>':''}<th class="n">Minerval</th><th class="n">Payé</th><th class="n">Reste</th><th>État</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(nomEl(x.e))}</td><td>${esc(clById(x.e.classeId)?.nom)}</td>${insOn()?`<td>${!x.s.fi?'—':x.s.resteIns<0.001?'<span class="tag t-ok">Payée</span>':`<span class="tag t-bad">${esc(money(x.s.resteIns))} dû</span>`}</td>`:''}<td class="n">${esc(money(x.s.fm))}</td><td class="n">${esc(money(x.s.p))}</td><td class="n">${esc(money(x.s.reste))}</td><td>${tagEt(x.s.k)}${x.s.k==='retard'?` <span class="sm mut">manque ${esc(money(x.s.manque))}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève pour ce filtre.</p>';
   const P=[...S.pa].sort((a,b)=>(b.date+b.t).localeCompare(a.date+a.t));
   $('#journal').innerHTML=P.length?journalT(P,true):'<p class="mut">Aucun paiement enregistré.</p>';
+  rDem();
 }
-function journalT(P,full){return`<table class="stack"><thead><tr><th>Reçu</th><th>Date</th><th>Élève</th><th>Classe</th><th>Tranche</th><th class="n">Montant</th>${full?'<th></th>':''}</tr></thead><tbody>${P.map(p=>{const e=S.el.find(x=>x.id===p.eleveId);return`<tr><td>${esc(p.recu)}</td><td>${esc(fdate(p.date))}</td><td>${esc(e?nomEl(e):'(élève supprimé)')}</td><td>${esc(clById(e?.classeId)?.nom||'')}</td><td>${esc(p.tranche)}</td><td class="n"><b>${esc(money(num(p.montant)))}</b>${p.historique?.length?`<br><span class="tag t-mid" title="${esc(p.historique.map(h=>'Corrigé le '+new Date(h.le).toLocaleString('fr-FR')+' par '+h.par+(h.avant.montant!=null?' (ancien montant : '+money(num(h.avant.montant))+')':'')).join(' | '))}">modifié</span>`:''}</td>${full?`<td><button class="lnk" data-rc="${esc(p.id)}">Reçu</button><button class="lnk ecr" data-mp="${esc(p.id)}">Modifier</button><button class="lnk del ecr" data-rp="${esc(p.id)}">Annuler</button></td>`:''}</tr>`}).join('')}</tbody></table>`}
+/* ---------- caisse : corrections et annulations avec l'accord de la direction ---------- */
+const estCaisse=()=>ROLE.role==='caisse',estDirection=()=>['admin','directeur'].includes(ROLE.role);
+const dmL=()=>Object.entries(S.demandes||{}).map(([id,d])=>({...d,id}));
+const dmAtt=pid=>dmL().find(d=>d.statut==='attente'&&d.paiementId===pid);
+async function dmRpc(f,a){const{error}=await sb.rpc(f,a);if(error)throw new Error(/PGRST202|could not find|does not exist/i.test((error.code||'')+' '+(error.message||''))?'la protection de la caisse n’est pas encore activée dans la base de données':error.message);await db.recharger().catch(()=>{})}
+const DMS={attente:['En attente','t-mid'],acceptee:['Acceptée','t-ok'],refusee:['Refusée','t-bad'],retiree:['Retirée','']};
+function rDem(){const c=$('#dmCarte');if(!estCaisse()&&!estDirection()){c.hidden=true;return}
+  const L=dmL().sort((a,b)=>(b.le||'').localeCompare(a.le||'')),W=L.filter(d=>d.statut==='attente').reverse(),F=L.filter(d=>d.statut!=='attente').slice(0,estCaisse()?8:5);
+  if(estDirection()&&!c.dataset.haut){c.dataset.haut=1;$('#v-minerval h2').after(c)}
+  c.hidden=!L.length;if(!L.length)return;
+  $('#dmTitre').textContent=estCaisse()?'Mes demandes à la direction':W.length?`${W.length} demande${W.length>1?'s':''} de la caisse à vérifier`:'Demandes de la caisse';
+  $('#dmSous').textContent=estCaisse()?'Un paiement enregistré ne change qu’après l’accord de la direction.':W.length?'Comparez avec le reçu papier avant de répondre.':'Aucune demande en attente.';
+  const carte=d=>{const a=d.avant||{},corr=d.type==='correction',att=d.statut==='attente';const[sl,sc]=DMS[d.statut]||[d.statut,''];
+    return`<div class="dm${att?' att':''}"><div class="dmH"><b>${corr?'Correction':'Annulation'} du reçu ${esc(d.recu)}</b><span class="tag ${sc}">${esc(sl)}</span></div>
+      <div>${esc(elNom(a.eleveId))} · ${esc(money(num(a.montant)))} · ${esc(a.tranche||'')} · ${esc(fdate(a.date))}</div>
+      ${corr?`<div class="dmC">${Object.keys(d.apres||{}).filter(k=>LAB[k]).map(k=>esc(diffTxt(a,{...a,[k]:d.apres[k]},[k]))).join('<br>')}</div>`:''}
+      <div class="dmM">Raison : ${esc(d.motif)}</div>
+      <div class="sm mut">Demandé par ${esc(d.par||'')} le ${esc(new Date(d.le).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}${d.decidePar?` · Réponse de ${esc(d.decidePar)}${d.note?' : '+esc(d.note):''}`:''}</div>
+      ${att?`<div class="acts">${estDirection()?`<button type="button" class="pri" data-dmo="${esc(d.id)}">${corr?'Accepter la correction':'Accepter l’annulation'}</button><button type="button" data-dmn="${esc(d.id)}">Refuser</button>`:`<button type="button" data-dmr="${esc(d.id)}">Retirer ma demande</button>`}</div>`:''}</div>`};
+  $('#dmListe').innerHTML=W.map(carte).join('')+(F.length?`<details class="dmF"${W.length?'':' open'}><summary>${estCaisse()?'Réponses reçues':'Dernières réponses'} (${F.length})</summary>${F.map(carte).join('')}</details>`:'')}
+$('#dlgM').addEventListener('input',()=>{$('#dlgE').textContent=''});
+$('#dmListe').addEventListener('click',async ev=>{const x=ev.target.dataset,id=x.dmo||x.dmn||x.dmr;if(!id)return;const d=S.demandes[id];if(!d)return;const m=$('#dmMsg');m.textContent='';
+  try{
+    if(x.dmr){if(!await ask(`Retirer la demande sur le reçu ${d.recu} ?`))return;await dmRpc('retirer_demande',{p_id:id});m.textContent='Demande retirée.'}
+    else if(x.dmo){if(!await ask(d.type==='annulation'?`Accepter l’annulation du reçu ${d.recu} de ${money(num(d.avant.montant))} ? Le paiement sera retiré du compte de l’élève.`:`Accepter la correction du reçu ${d.recu} ?`))return;await dmRpc('decider_demande',{p_id:id,p_ok:true,p_note:null});m.textContent=`Demande acceptée : reçu ${d.recu} ${d.type==='annulation'?'annulé':'corrigé'}.`}
+    else{const n=await askMotif(`Refuser la demande sur le reçu ${d.recu} ? Le paiement ne changera pas.`,'Réponse au caissier (facultatif)',false);if(n===null)return;await dmRpc('decider_demande',{p_id:id,p_ok:false,p_note:n});m.textContent='Demande refusée : le paiement n’a pas changé.'}
+  }catch(er){m.textContent='Échec : '+er.message}});
+function journalT(P,full){return`<table class="stack"><thead><tr><th>Reçu</th><th>Date</th><th>Élève</th><th>Classe</th><th>Tranche</th><th class="n">Montant</th>${full?'<th></th>':''}</tr></thead><tbody>${P.map(p=>{const e=S.el.find(x=>x.id===p.eleveId);return`<tr><td>${esc(p.recu)}</td><td>${esc(fdate(p.date))}</td><td>${esc(e?nomEl(e):'(élève supprimé)')}</td><td>${esc(clById(e?.classeId)?.nom||'')}</td><td>${esc(p.tranche)}</td><td class="n"><b>${esc(money(num(p.montant)))}</b>${p.historique?.length?`<br><span class="tag t-mid" title="${esc(p.historique.map(h=>'Corrigé le '+new Date(h.le).toLocaleString('fr-FR')+' par '+h.par+(h.avant.montant!=null?' (ancien montant : '+money(num(h.avant.montant))+')':'')).join(' | '))}">modifié</span>`:''}</td>${full?`<td><button class="lnk" data-rc="${esc(p.id)}">Reçu</button>${dmAtt(p.id)?'<span class="tag t-mid">Demande en attente</span>':`<button class="lnk ecr" data-mp="${esc(p.id)}">${estCaisse()?'Corriger':'Modifier'}</button><button class="lnk del ecr" data-rp="${esc(p.id)}">Annuler</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`}
 function pInfo(){const e=S.el.find(x=>x.id===$('#p_eleve').value);const el=$('#p_info');if(!e){el.textContent='';return}const s=etat(e);
   el.innerHTML=`Minerval annuel <b>${esc(money(s.fm))}</b>${s.fi?` + inscription <b>${esc(money(s.fi))}</b>${s.resteIns<0.001?' (payée)':''}`:''} · déjà payé <b>${esc(money(s.p))}</b> · reste <b>${esc(money(s.reste))}</b> · ${tagEt(s.k)}`}
 function pAuto(){const e=S.el.find(x=>x.id===$('#p_eleve').value);if(!e){pInfo();return}
@@ -978,6 +1027,10 @@ $('#fPaie').addEventListener('submit',async ev=>{ev.preventDefault();if(!db)retu
     const d={...old,eleveId:e.id,montant:m,nature:insE?'inscription':'minerval',tranche:insE?INS:$('#p_tranche').value,date:$('#p_date').value,mode:$('#p_mode').value,par:$('#p_par').value.trim()};delete d.id;
     const avant={};['eleveId','montant','tranche','date','mode','par'].forEach(k=>{if(String(old[k]??'')!==String(d[k]??''))avant[k]=old[k]??''});
     if(!Object.keys(avant).length){$('#fPaieMsg').textContent='Aucun changement à enregistrer.';return}
+    if(estCaisse()){const mo=await askMotif(`Envoyer à la direction une demande de correction du reçu ${old.recu} ? ${diffTxt(old,d,Object.keys(avant))}`,'Raison de la correction',true);if(mo===null)return;
+      const ap={};[...Object.keys(avant),'nature'].forEach(k=>ap[k]=d[k]);
+      try{await dmRpc('demander_paiement',{p_paiement:old.id,p_type:'correction',p_motif:mo,p_apres:ap});finEdit();$('#p_montant').value='';rMin();$('#fPaieMsg').textContent=`Demande envoyée. Le reçu ${old.recu} changera si la direction accepte.`}catch(er){$('#fPaieMsg').textContent='Échec : '+er.message}
+      return}
     if(!await ask(`Modifier le reçu ${old.recu} (${money(num(old.montant))} → ${money(m)}) ? La correction sera gardée dans l'historique du paiement.`))return;
     d.historique=[...(old.historique||[]),{le:new Date().toISOString(),par:qui(),avant}];
     try{await db.doc('paiements/'+old.id).set(d);const i=S.pa.findIndex(x=>x.id===old.id);if(i>=0)S.pa[i]={...d,id:old.id};finEdit();recu({...d,id:old.id});$('#p_montant').value='';rMin();$('#fPaieMsg').textContent=`Reçu ${d.recu} modifié.`}catch(er){$('#fPaieMsg').textContent='Échec : '+er.message}
@@ -993,13 +1046,16 @@ function editPay(id){const p=S.pa.find(x=>x.id===id);const e=p&&S.el.find(x=>x.i
   const ins=estIns(p);$('#p_nature').value=ins?'inscription':'minerval';$('#p_trL').hidden=ins;
   if(!ins){const tr=$('#p_tranche');if(![...tr.options].some(o=>o.value===p.tranche))tr.insertAdjacentHTML('beforeend',`<option>${esc(p.tranche)}</option>`);tr.value=p.tranche}
   $('#p_montant').value=num(p.montant);$('#p_date').value=p.date||today();$('#p_mode').value=p.mode||'Espèces';$('#p_par').value=p.par||'';pInfo();
-  $('#pSubmit').textContent=`Enregistrer la modification du reçu ${p.recu}`;$('#pEditX').hidden=false;
-  const inf=$('#pEditInfo');inf.hidden=false;inf.textContent=`Modification du reçu ${p.recu} (${money(num(p.montant))} du ${fdate(p.date)}). Corrigez les champs puis enregistrez : le numéro de reçu est conservé et l'ancienne valeur est gardée dans l'historique.`;
+  $('#pSubmit').textContent=estCaisse()?`Envoyer la demande pour le reçu ${p.recu}`:`Enregistrer la modification du reçu ${p.recu}`;$('#pEditX').hidden=false;
+  const inf=$('#pEditInfo');inf.hidden=false;inf.textContent=`Modification du reçu ${p.recu} (${money(num(p.montant))} du ${fdate(p.date)}). ${estCaisse()?'Corrigez les champs puis envoyez la demande : rien ne change avant l’accord de la direction.':"Corrigez les champs puis enregistrez : le numéro de reçu est conservé et l'ancienne valeur est gardée dans l'historique."}`;
   $('#fPaieMsg').textContent='';$('#fPaie').scrollIntoView({behavior:'smooth',block:'start'});$('#p_montant').focus({preventScroll:true})}
 $('#pEditX').onclick=()=>{finEdit();$('#p_montant').value='';$('#fPaieMsg').textContent='Modification annulée.';pAuto()};
 $('#journal').addEventListener('click',async ev=>{const rc=ev.target.dataset.rc,rp=ev.target.dataset.rp,mp=ev.target.dataset.mp;
   if(mp)editPay(mp);
   if(rc)recu(S.pa.find(p=>p.id===rc));
+  if(rp&&estCaisse()){const p=S.pa.find(x=>x.id===rp);const mo=await askMotif(`Demander à la direction d’annuler le reçu ${p.recu} de ${money(num(p.montant))} (${elNom(p.eleveId)}) ?`,'Raison de l’annulation',true);if(mo===null)return;
+    try{await dmRpc('demander_paiement',{p_paiement:rp,p_type:'annulation',p_motif:mo,p_apres:null});if(S.editPay===rp)finEdit();rMin();$('#dmMsg').textContent='Demande envoyée à la direction.';$('#dmCarte').scrollIntoView({behavior:'smooth',block:'center'})}catch(er){$('#dmCarte').hidden=false;$('#dmMsg').textContent='Échec : '+er.message}
+    return}
   if(rp){const p=S.pa.find(x=>x.id===rp);if(await ask(`Annuler le reçu ${p.recu} de ${money(num(p.montant))} ? Le paiement sera retiré du journal.`)){if(S.editPay===rp)finEdit();await db.doc('paiements/'+rp).delete()}}});
 
 /* fichiers */
@@ -1302,6 +1358,7 @@ const TUI={ecoles:['Écoles','Écoles clientes, comptes et abonnements'],enfants
 const ICQ={pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',ins:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>',app:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',not:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 function initiales(){const n=String(ROLE.nom||ROLE.email||'').split('@')[0].replace(/[._-]+/g,' ').trim().split(/\s+/);return((n[0]||'M')[0]+(n[1]?.[0]||'')).toUpperCase()}
 function alertes(){const A=[],t=today(),dow=new Date().getDay();
+  if(estDirection()){const n=dmL().filter(d=>d.statut==='attente').length;if(n)A.push({c:'r',t:'Demandes de la caisse',v:n,s:'à accepter ou refuser',h:'#minerval',w:1})}
   if(VUES[ROLE.role]?.includes('minerval')){const R=S.el.filter(e=>etat(e).k==='retard');if(R.length)A.push({c:'r',t:'Paiements en retard',v:R.length,s:`élève${R.length>1?'s':''} à relancer`,h:'#minerval',w:1});
     const J=S.pa.filter(p=>p.date===t);A.push({c:'b',t:'Encaissé aujourd\u2019hui',v:money(J.reduce((a,p)=>a+num(p.montant),0)),s:`${J.length} reçu${J.length>1?'s':''}`,h:'#minerval'})}
   if(VUES[ROLE.role]?.includes('discipline')&&dow>0&&dow<6){const C=mesClasses();const sans=C.filter(c=>!S.discipline['a-'+c.id+'-'+t]&&S.el.some(e=>e.classeId===c.id));if(C.length)A.push(sans.length?{c:'o',t:'Appel pas encore fait',v:sans.length,s:`classe${sans.length>1?'s':''} : ${sans.slice(0,2).map(c=>c.nom).join(', ')}${sans.length>2?'…':''}`,h:'#discipline',w:1}:{c:'v',t:'Appel du jour',v:'Fait',s:'toutes les classes',h:'#discipline'})}
@@ -1368,6 +1425,7 @@ function decrire(a){const av=a.avant||{},ap=a.apres||{},d=a.action==='delete'?av
     if(a.action==='insert')return['Encaissement',`Reçu ${d.recu} · ${money(num(d.montant))} · ${d.tranche} · ${qui}`];
     if(a.action==='delete')return['Annulation de paiement',`Reçu ${d.recu} · ${money(num(d.montant))} · ${qui}`];
     return['Modification de paiement',`Reçu ${ap.recu} · ${qui} · ${diffTxt(av,ap,['montant','tranche','date','mode','par','eleveId'])}`]}
+  if(a.collection==='demandes'){const c=d.type==='correction'?'correction':'annulation';return[{attente:'Demande de la caisse',acceptee:'Demande acceptée',refusee:'Demande refusée',retiree:'Demande retirée'}[d.statut]||'Demande',`${c} du reçu ${d.recu||''} · ${elNom(d.avant?.eleveId)} · ${d.motif||''}`]}
   if(a.collection==='eleves'){const n=[d.nom,d.postnom,d.prenom].filter(Boolean).join(' ');
     if(a.action==='insert')return['Inscription',`${n} · ${clById(d.classeId)?.nom||''} · ${d.matricule||''}`];
     if(a.action==='delete')return['Suppression d’élève',`${n} · ${d.matricule||''}`];
@@ -1448,7 +1506,7 @@ go();
 const CFG=(()=>{const w=window.ECOLE_CONFIG||{};let l={};try{l=JSON.parse(localStorage.getItem('ecole_sb')||'{}')}catch{}return{url:String(w.url||l.url||'').trim(),cle:String(w.cle||l.cle||'').trim()}})();
 const refus=e=>/row-level security|permission|42501/i.test((e.message||'')+' '+(e.code||''))?'votre rôle ne permet pas cette action':e.message;
 function makeDb(){
-  const cache={},L=[],COLL=['config','eleves','paiements','notes','conduite','resultats','discipline','personnel','clotures'];
+  const cache={},L=[],COLL=['config','eleves','paiements','notes','conduite','resultats','discipline','personnel','clotures','demandes'];
   const fire=x=>{const m=cache[x.c];if(!m)return;if(x.id){const d=m.get(x.id);x.cb({exists:d!==undefined,data:()=>d})}else x.cb({docs:[...m].map(([id,d])=>({id,data:()=>d}))})};
   const emit=c=>L.filter(x=>x.c===c).forEach(fire);
   async function load(){const all={};let from=0;
@@ -1465,7 +1523,7 @@ function makeDb(){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load().catch(()=>{})});
   const split=p=>{const k=p.indexOf('/');return{c:p.slice(0,k),id:p.slice(k+1)}};
   ready=load();
-  return{ready,
+  return{ready,recharger:load,
     doc(p){const{c,id}=split(p);return{
       async set(data){const{error}=await sb.from('docs').upsert({collection:c,id,data,updated_at:new Date().toISOString()});if(error)throw new Error(refus(error));(cache[c]??=new Map).set(id,data);emit(c)},
       async delete(){const{error,count}=await sb.from('docs').delete({count:'exact'}).eq('collection',c).eq('id',id);if(error)throw new Error(refus(error));if(count===0&&cache[c]?.has(id))throw new Error('votre rôle ne permet pas cette suppression');cache[c]?.delete(id);emit(c)},
@@ -1480,6 +1538,22 @@ function afficheMarque(e){if(!e)return;const ok=typeof e.logo==='string'&&/^data
 async function vitrine(){if(!ECOLE)return;try{const{data,error}=await sb.from('ecole_vitrine').select('*').eq('ecole_id',ECOLE).maybeSingle();if(!error&&data)try{localStorage.setItem('ecole_pub',JSON.stringify(data))}catch{}}catch{}}
 async function marqueLogin(){try{afficheMarque(JSON.parse(localStorage.getItem('ecole_pub')||'null'))}catch{}
   try{const{data}=await sb.from('ecole_publique').select('*').eq('id',1).maybeSingle();if(data){afficheMarque(data);try{localStorage.setItem('ecole_pub',JSON.stringify(data))}catch{}}}catch{}}
+/* déconnexion après 30 minutes sans activité (sauf parents et démonstration) ; l'activité est commune à tous les onglets */
+const VEILLE=window.__VEILLE_MIN||30,VK='elimu_actif';
+async function finSession(){try{localStorage.removeItem(VK);sessionStorage.setItem('elimu_veille','1')}catch{}
+  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch{}
+  try{Object.keys(localStorage).filter(k=>/^sb-.+-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}
+  location.reload()}
+async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
+  const lire=()=>{try{return+localStorage.getItem(VK)||0}catch{return 0}},max=VEILLE*60000,pre=Math.min(60000,max/2);let mem=Date.now(),av=false;
+  const noter=()=>{mem=Date.now();try{localStorage.setItem(VK,mem)}catch{}};
+  if(lire()&&Date.now()-lire()>max){await finSession();return false}
+  noter();let der=0;const bouge=()=>{if(av)return;const n=Date.now();if(n-der>3000){der=n;if(n-Math.max(lire(),mem)>max)return;noter()}};
+  ['pointerdown','keydown','wheel','touchmove'].forEach(e=>addEventListener(e,bouge,{passive:true,capture:true}));
+  const b=$('#veille');const tic=()=>{const r=max-(Date.now()-Math.max(lire(),mem));if(r<=0){clearInterval(iv);finSession();return}
+    av=r<=pre;b.hidden=!av;if(av)$('#veilleS').textContent=Math.ceil(r/1000)};
+  const iv=setInterval(tic,1000);document.addEventListener('visibilitychange',tic);
+  $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 async function demarrer(session){
   $('#ovLogin').hidden=true;$('#who').textContent=session.user.email;$('#logout').hidden=false;MOI=session.user.id;
   const{data:r,error:re}=await sb.from('roles').select('*').eq('user_id',MOI).maybeSingle();
@@ -1492,6 +1566,7 @@ async function demarrer(session){
   if(SUPER){VUES[ROLE.role]=[...new Set([...(VUES[ROLE.role]||VUES.aucun),'ecoles'])];VUES[ROLE.role].includes('menu')||VUES[ROLE.role].unshift('menu')}
   $('#who').textContent=session.user.email+' · '+ROLES_FR[ROLE.role]+(ROLE.sansRoles?' (rôles non activés)':'');
   if(ROLE.role==='aucun'&&!SUPER){clearTimeout(t0);attente('Compte en attente','Votre compte existe mais n\u2019est rattaché à aucune école, ou n\u2019a pas encore de rôle. Demandez à l\u2019administrateur de votre école de vous ajouter (menu Personnel), puis reconnectez-vous.');return}
+  if(!await veille())return;
   vitrine();
   appliquerRole();
   db=makeDb();
@@ -1501,7 +1576,7 @@ async function demarrer(session){
   db.collection('eleves').onSnapshot(q=>{S.el=q.docs.map(d=>({...d.data(),id:d.id}));S.rd.e=1;done()},err);
   db.collection('paiements').onSnapshot(q=>{S.pa=q.docs.map(d=>({...d.data(),id:d.id}));S.rd.p=1;done()},err);
   db.collection('notes').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.no=o;S.rd.n=1;done()},err);
-  ['conduite','resultats','discipline','personnel'].forEach(c=>db.collection(c).onSnapshot(q=>{S[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));render()},err));
+  ['conduite','resultats','discipline','personnel','demandes'].forEach(c=>db.collection(c).onSnapshot(q=>{S[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));render()},err));
   db.doc('clotures/main').onSnapshot(s=>{S.clot=s.exists?(s.data()||{}):{};render()});
 }
 function setup(){clearTimeout(t0);$('#ovSetup').hidden=false;$('#su_url').value=CFG.url;$('#su_key').value=CFG.cle;$('#hSub').textContent='Configuration requise'}
@@ -1525,13 +1600,13 @@ $('#fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const m=$(
   try{if($('#lg_mem').checked)localStorage.setItem('ecole_mail',$('#lg_mail').value.trim());else localStorage.removeItem('ecole_mail')}catch{}
   const{data,error}=await sb.auth.signInWithPassword({email:$('#lg_mail').value.trim(),password:$('#lg_pass').value});
   if(error){m.textContent=/invalid/i.test(error.message)?'E-mail ou mot de passe incorrect.':'Erreur : '+error.message;return}
-  $('#lg_pass').value='';m.textContent='';demarrer(data.session)});
+  $('#lg_pass').value='';m.textContent='';try{localStorage.removeItem('elimu_actif')}catch{}demarrer(data.session)});
 $('#logout').onclick=$('#aucunOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 (async()=>{
   if(!CFG.url||!CFG.cle||!window.supabase){setup();return}
   try{sb=supabase.createClient(CFG.url,CFG.cle)}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
   const{data:{session}}=await sb.auth.getSession();
-  if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();return}
+  if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();try{if(sessionStorage.getItem('elimu_veille')){sessionStorage.removeItem('elimu_veille');$('#lgMsg').textContent='Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous.'}}catch{}return}
   demarrer(session);
 })();
 }
@@ -1813,6 +1888,14 @@ html body #ovLogin button.dem{gap:10px;border:0;width:auto;cursor:pointer;font-f
 html body #filmX{display:block;width:auto;min-height:44px;margin:0 0 10px auto;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#0F2F66;font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
 @media(max-width:900px){#ovLogin .lgA{display:none}#ovLogin .lgF{display:block;margin:10px 0 0;text-align:center}
 html:root body #ovLogin .lgF button{width:auto;min-height:44px;padding:0 8px;border:0;background:none;box-shadow:none;font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:underline;color:light-dark(#1D5FD1,#8FB3F2);cursor:pointer}#ovLogin .lgD{margin-top:6px}}
+
+/* ===== demandes de la caisse, veille ===== */
+#dmListe .dm{padding:14px 0;border-top:1px solid light-dark(#C6D6F0,#25467F);line-height:1.55}
+#dmListe .dm.att{padding:14px 16px;margin:10px 0;border:2px solid #1D5FD1;border-radius:12px}
+.dmH{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}.dmC{font-weight:700}.dmM{margin:2px 0}
+#dmListe .acts{margin-top:10px}.dmF{margin-top:10px}.dmF summary{cursor:pointer;font-weight:700;padding:8px 0}
+#dlgM{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid light-dark(#7E97C2,#5C7AB3);background:light-dark(#fff,#0B2149);color:inherit}#dlgE{color:light-dark(#96201A,#FF9C8F)}
+#veille{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgb(6 18 44/.72)}#veille[hidden]{display:none}#veille .card{max-width:440px;margin:0}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
