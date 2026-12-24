@@ -180,6 +180,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
 <div id="aboBar" role="status" hidden><span id="aboTxt"></span><a href="mailto:contact@elimu-school.com?subject=Renouvellement%20de%20l%27abonnement%20Elimu%20School">Renouveler</a></div>
 <div id="banner" hidden><div id="bannerTxt"></div></div>
 <main>
+<section id="com" aria-labelledby="comT" hidden><div class="ct"><span id="comD"></span><h3 id="comT"></h3><p id="comM"></p></div><button type="button" id="comOk">J’ai lu</button></section>
 
 <style>
 .kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
@@ -512,6 +513,7 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
   <div class="acts"><button class="acc" id="rPrint">Imprimer le rapport</button><button id="rCsv">Télécharger les effectifs (CSV)</button></div>
 </section>
 
+<button type="button" id="comTous" hidden>Revoir les communiqués déjà lus</button>
 </main>
 </div>
 </div>
@@ -639,6 +641,7 @@ td.n{white-space:nowrap}
 </style>
 <div id="maj" role="status" hidden><div><b id="majT"></b><p id="majP"></p></div><div class="acts"><button type="button" class="pri" id="majOui">Mettre à jour</button><button type="button" id="majNon">Plus tard</button></div></div>
 <div id="majOk" role="status" hidden>Elimu School est à jour.</div>
+<dialog id="comDlg" aria-labelledby="comDT"><div class="cdh"><h3 id="comDT">Communiqués</h3><button type="button" id="comX">Fermer</button></div><ul id="comL"></ul></dialog>
 <div id="veille" role="alertdialog" aria-labelledby="veilleT" hidden><div class="card"><h2 id="veilleT">Êtes-vous toujours là ?</h2><p>Pour protéger les données de l’école, vous serez déconnecté dans <b><span id="veilleS">60</span> secondes</b>.</p><div class="acts"><button type="button" class="pri" id="veilleOk">Rester connecté</button></div></div></div>
 <div id="dlg" hidden><div class="card"><p id="dlgT" style="margin-top:0"></p><label id="dlgL" hidden><span id="dlgLT">Raison</span><textarea id="dlgM" rows="3" maxlength="300"></textarea></label><p class="sm" id="dlgE" role="alert" style="margin:6px 0 0"></p><div class="acts"><button class="pri" id="dlgOk">Confirmer</button><button id="dlgNo">Annuler</button></div></div></div>
 
@@ -865,7 +868,7 @@ function appliquerRole(){const r=ROLE.role;document.body.classList.toggle('lectu
   $$('#nav a').forEach(a=>a.hidden=!(VUES[r]||[]).includes(a.getAttribute('href').slice(1)));go()}
 $$('#nav a').forEach(a=>{a.dataset.t=(a.querySelector('span.l')||a.querySelector('span'))?.textContent||''});
 function initEcole(){const n=(S.cfg?.ecole||'M').trim();document.querySelector('.brand').dataset.i=n[0].toUpperCase()}
-function go(){let v=location.hash.slice(1);const ok=VUES[ROLE.role]||VUES.admin;if(!ok.includes(v))v=ok[0];S.view=v;try{initEcole()}catch{}
+function go(){let v=location.hash.slice(1);const ok=VUES[ROLE.role]||VUES.admin;if(!ok.includes(v))v=ok[0];S.view=v;try{rCom()}catch{}try{initEcole()}catch{}
   if(v==='activite'&&sb)chargerAct();if(v==='enfants'&&sb)chargerAbs();if(v==='personnel'&&sb&&ROLE.role==='admin'){chargerPers();chargerInv()}if(v==='ecoles'&&sb&&SUPER)chargerEcoles();
   $$('section.v').forEach(s=>s.hidden=s.id!=='v-'+v);document.body.classList.toggle('sur-accueil',v==='menu');document.body.classList.toggle('rail',v==='menu');$('#logout')?.setAttribute('title','Se déconnecter');$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
   if(v==='parametres'&&!S.dirty)S.draft=null;render()}
@@ -1575,6 +1578,14 @@ function rAbo(){const b=$('#aboBar'),d=ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo
   if(d){const n=Math.max(0,Math.round((Date.parse(ABO.abo_ferme)-Date.parse(today()))/864e5));
     $('#aboTxt').textContent=`L’abonnement de votre école est terminé depuis le ${fdate(ABO.abo_fin)}. L’accès sera fermé le ${fdate(ABO.abo_ferme)}${n>0?` (dans ${jrs(n)})`:''}.`}
   if(S.view==='menu')render()}
+/* communiqués de l'administrateur principal, à l'accueil */
+let COM=[];const comDate=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Kinshasa'});
+async function chargerCom(){if(!sb||!ECOLE)return;try{const{data,error}=await sb.rpc('mes_communiques');if(error||!Array.isArray(data))return;COM=data;rCom()}catch{}}
+function rCom(){const v=['menu','enfants'].includes(S.view),N=COM.filter(c=>!c.lu).reverse(),c=N[0];$('#com').hidden=!v||!c;$('#comTous').hidden=!v||!COM.some(c=>c.lu);
+  if(c){$('#com').dataset.id=c.id;$('#comD').textContent=`Communiqué d’Elimu School, le ${comDate(c.le)}${N.length>1?` (1 sur ${N.length})`:''}`;$('#comT').textContent=c.titre;$('#comM').textContent=c.message}}
+$('#comOk').onclick=async()=>{const b=$('#comOk'),id=+$('#com').dataset.id;b.disabled=true;try{const{error}=await sb.rpc('lire_communique',{p_id:id});if(error)throw error;const c=COM.find(x=>+x.id===id);if(c)c.lu=true;rCom()}catch{$('#comD').textContent='Pas enregistré. Vérifiez votre connexion Internet, puis touchez encore « J’ai lu ».'}b.disabled=false};
+$('#comTous').onclick=()=>{$('#comL').innerHTML=COM.filter(c=>c.lu).map(c=>`<li><b>${esc(c.titre)}</b><span>${esc(comDate(c.le))}</span><p>${esc(c.message)}</p></li>`).join('');$('#comDlg').showModal()};
+$('#comX').onclick=()=>$('#comDlg').close();
 async function demarrer(session){
   $('#ovLogin').hidden=true;$('#who').textContent=session.user.email;$('#logout').hidden=false;MOI=session.user.id;
   const{data:r,error:re}=await sb.from('roles').select('*').eq('user_id',MOI).maybeSingle();
@@ -1592,7 +1603,7 @@ async function demarrer(session){
   if(!await veille())return;
   vitrine();
   appliquerRole();
-  rAbo();surveiller();
+  rAbo();surveiller();chargerCom();setInterval(()=>{if(!document.hidden)chargerCom()},3e5);
   db=makeDb();
   try{await db.ready}catch(e){clearTimeout(t0);banner('Connexion à la base impossible : '+e.message+'. Vérifiez la configuration (GUIDE.html, étape 2).');return}
   db.doc('config/sauvegarde').onSnapshot(s=>{S.sauv=s.exists?s.data():null;S.sauvLu=1;rBk();if(S.view==='menu')render()});
@@ -1938,6 +1949,16 @@ html body #ovAucun{background:#0B2452!important;z-index:70}html body #ovAucun .c
 
 #versAdmin{display:block;color:#fff;font-weight:700;font-size:14px;padding:8px 0;text-underline-offset:4px}#versAdmin[hidden],body.rail #versAdmin{display:none}
 @media(max-width:900px){#versAdmin{font-size:13px;padding:4px 0}}
+
+/* ===== communiqués ===== */
+#com{display:flex;gap:16px 28px;align-items:center;justify-content:space-between;background:light-dark(#fff,#102C5C);color:light-dark(#0F2F66,#fff);border:2px solid #1D5FD1;border-radius:16px;padding:20px 24px;margin:0 0 18px;max-width:none}#com[hidden]{display:none}
+#com .ct{min-width:0}#com span{font-size:14px;font-weight:600;color:light-dark(#41587F,#C6D6F0)}#com h3{margin:2px 0 4px;font-size:20px;line-height:1.25;color:inherit}#com p{margin:0;font-size:16px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;max-width:75ch}
+html body #comOk{flex:none;min-height:48px;padding:0 24px;background:#1D5FD1;color:#fff;border:0;border-radius:12px;font-weight:700;font-size:16px}
+html body #comTous{display:block;margin:18px 0 0;min-height:44px;padding:0;background:none;border:0;box-shadow:none;color:light-dark(#1D5FD1,#DCE8FB);font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px}html body #comTous[hidden]{display:none}
+#comDlg{margin:auto;border:0;border-radius:16px;padding:24px;width:min(620px,calc(100vw - 28px));max-height:calc(100dvh - 40px);background:light-dark(#fff,#102C5C);color:light-dark(#0F2F66,#fff)}#comDlg::backdrop{background:rgb(6 18 44/.72)}.cdh{display:flex;justify-content:space-between;align-items:center;gap:16px}.cdh h3{margin:0;font-size:21px}
+#comL{list-style:none;margin:12px 0 0;padding:0}#comL li{padding:14px 0;border-top:1px solid light-dark(#C6D6F0,#2B4A80)}#comL b{display:block;font-size:17px}#comL span{font-size:14px;color:light-dark(#41587F,#C6D6F0)}#comL p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:700px){#com{flex-direction:column;align-items:stretch;padding:18px}}
+@media print{#com,#comTous{display:none!important}}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
