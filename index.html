@@ -1494,7 +1494,7 @@ function makeDb(){
   const fire=x=>{const m=cache[x.c];if(!m)return;if(x.id){const d=m.get(x.id);x.cb({exists:d!==undefined,data:()=>d})}else x.cb({docs:[...m].map(([id,d])=>({id,data:()=>d}))})};
   const emit=c=>L.filter(x=>x.c===c).forEach(fire);
   async function load(){const all={};let from=0;
-    for(;;){const{data,error}=await sb.from('docs').select('collection,id,data').order('collection').order('id').range(from,from+999);if(error)throw new Error(error.message);
+    for(;;){const{data,error}=await sb.from('docs').select('collection,id,data').order('collection').order('id').range(from,from+999);if(error)signaler('lecture',error);if(error)throw new Error(error.message);
       data.forEach(r=>{(all[r.collection]??=new Map).set(r.id,r.data)});if(data.length<1000)break;from+=1000}
     COLL.forEach(c=>cache[c]=all[c]||new Map());COLL.forEach(emit)}
   let live=false,ready=null;
@@ -1509,8 +1509,8 @@ function makeDb(){
   ready=load();
   return{ready,recharger:load,
     doc(p){const{c,id}=split(p);return{
-      async set(data){const{error}=await sb.from('docs').upsert({collection:c,id,data,updated_at:new Date().toISOString()});if(error)throw new Error(refus(error));(cache[c]??=new Map).set(id,data);emit(c)},
-      async delete(){const{error,count}=await sb.from('docs').delete({count:'exact'}).eq('collection',c).eq('id',id);if(error)throw new Error(refus(error));if(count===0&&cache[c]?.has(id))throw new Error('votre rôle ne permet pas cette suppression');cache[c]?.delete(id);emit(c)},
+      async set(data){const{error}=await sb.from('docs').upsert({collection:c,id,data,updated_at:new Date().toISOString()});if(error)signaler('enregistrement',{code:error.code,message:c+' : '+error.message});if(error)throw new Error(refus(error));(cache[c]??=new Map).set(id,data);emit(c)},
+      async delete(){const{error,count}=await sb.from('docs').delete({count:'exact'}).eq('collection',c).eq('id',id);if(error)signaler('suppression',{code:error.code,message:c+' : '+error.message});if(error)throw new Error(refus(error));if(count===0&&cache[c]?.has(id))throw new Error('votre rôle ne permet pas cette suppression');cache[c]?.delete(id);emit(c)},
       onSnapshot(cb){const x={c,id,cb};L.push(x);fire(x)}}},
     collection(c){return{onSnapshot(cb){const x={c,cb};L.push(x);fire(x)}}}}}
 
@@ -1578,6 +1578,18 @@ function rAbo(){const b=$('#aboBar'),d=ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo
   if(d){const n=Math.max(0,Math.round((Date.parse(ABO.abo_ferme)-Date.parse(today()))/864e5));
     $('#aboTxt').textContent=`L’abonnement de votre école est terminé depuis le ${fdate(ABO.abo_fin)}. L’accès sera fermé le ${fdate(ABO.abo_ferme)}${n>0?` (dans ${jrs(n)})`:''}.`}
   if(S.view==='menu')render()}
+/* erreurs signalées à Elimu School : détail technique seulement, sans nom, montant ni e-mail (la base refait le nettoyage) */
+const SIG=new Map();let sigN=0;
+const APPAREIL=(()=>{const u=navigator.userAgent,ip=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),an=/Android/.test(u),t=ip||(an&&!/Mobile/.test(u))?'Tablette':/iPhone|Mobile/.test(u)?'Téléphone':'Ordinateur',o=ip?'iPad':an?'Android':/iPhone/.test(u)?'iPhone':/Windows/.test(u)?'Windows':/Macintosh/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Autre',m=u.match(/(Edg|OPR|SamsungBrowser|Firefox|FxiOS|CriOS|Chrome)[A-Za-z]*\/(\d{1,3})/)||(/Safari/.test(u)?u.match(/(Version)\/(\d{1,3})/):null),n={Edg:'Edge',OPR:'Opera',SamsungBrowser:'Samsung',Firefox:'Firefox',FxiOS:'Firefox',CriOS:'Chrome',Chrome:'Chrome',Version:'Safari'};
+  const f=/Edg/.test(u)?u.match(/(Edg)[A-Za-z]*\/(\d{1,3})/):/OPR\//.test(u)?u.match(/(OPR)\/(\d{1,3})/):/SamsungBrowser/.test(u)?u.match(/(SamsungBrowser)\/(\d{1,3})/):m;return`${t}, ${o}, ${f?n[f[1]]+' '+f[2]:'Autre'}`})();
+const nettoie=t=>String(t||'').replace(/\s+/g,' ').replace(/[^\s@]+@[^\s@]+/g,'…').replace(/https?:\/\/\S+/g,'…').replace(/=\s*\([^)]*\)/g,'=(…)').replace(/"(?![a-z_$][\w$]*")[^"]*"/g,'"…"').replace(/'(?![a-z_$][\w$]*')[^']*'/g,"'…'").replace(/«[^»]*»/g,'«…»').replace(/\d+([.,]\d+)*/g,'#').trim().slice(0,240);
+function signaler(type,e,ligne=0){try{if(window.__DEMO||SUPER||!sb||!ECOLE||navigator.onLine===false)return;const code=String(e?.code||''),brut=String(e?.message||e||'');
+  /* refus normaux, session finie et coupures d'Internet : ce ne sont pas des erreurs de l'application */
+  if(!brut||code==='P0001'||/^PGRST30/.test(code)||/JWT|fetch|network|réseau|Load failed|timeout|AbortError|aborted|ResizeObserver|Script error/i.test(brut))return;
+  const m=(/^[0-9A-Z]{5,8}$/.test(code)?`[${code}] `:'')+nettoie(brut),k=type+S.view+m+ligne,n=Date.now();if(!m||n-(SIG.get(k)||0)<6e5||sigN>=20)return;SIG.set(k,n);sigN++;
+  Promise.resolve(sb.rpc('signaler_erreur',{p_type:type,p_page:S.view||'inconnue',p_message:m,p_ligne:ligne||0,p_appareil:APPAREIL,p_version:VERSION})).catch(()=>{})}catch{}}
+addEventListener('error',e=>{if(e.error||e.message)signaler('page',e.error||e.message,e.lineno||0)});
+addEventListener('unhandledrejection',e=>signaler('page',e.reason));
 /* communiqués de l'administrateur principal, à l'accueil */
 let COM=[];const comDate=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Kinshasa'});
 async function chargerCom(){if(!sb||!ECOLE)return;try{const{data,error}=await sb.rpc('mes_communiques');if(error||!Array.isArray(data))return;COM=data;rCom()}catch{}}
@@ -1603,7 +1615,7 @@ async function demarrer(session){
   if(!await veille())return;
   vitrine();
   appliquerRole();
-  rAbo();surveiller();chargerCom();setInterval(()=>{if(!document.hidden)chargerCom()},3e5);
+  rAbo();surveiller();chargerCom();if(!SUPER)Promise.resolve(sb.rpc('noter_connexion')).catch(()=>{});setInterval(()=>{if(!document.hidden)chargerCom()},3e5);
   db=makeDb();
   try{await db.ready}catch(e){clearTimeout(t0);banner('Connexion à la base impossible : '+e.message+'. Vérifiez la configuration (GUIDE.html, étape 2).');return}
   db.doc('config/sauvegarde').onSnapshot(s=>{S.sauv=s.exists?s.data():null;S.sauvLu=1;rBk();if(S.view==='menu')render()});
@@ -1640,7 +1652,7 @@ $('#fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const m=$(
 $('#logout').onclick=$('#aucunOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 (async()=>{
   if(!CFG.url||!CFG.cle||!window.supabase){setup();return}
-  try{sb=supabase.createClient(CFG.url,CFG.cle)}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
+  try{sb=supabase.createClient(CFG.url,CFG.cle);const appel=sb.rpc.bind(sb);sb.rpc=(n,a)=>Promise.resolve(appel(n,a)).then(r=>{if(r?.error&&!['signaler_erreur','noter_connexion','mes_communiques'].includes(n))signaler('fonction',{code:r.error.code,message:n+' : '+r.error.message});return r})}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
   const{data:{session}}=await sb.auth.getSession();
   if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();try{const f=JSON.parse(sessionStorage.getItem('elimu_ferme')||'null');if(f){sessionStorage.removeItem('elimu_ferme');const[t,m]=msgFerme(f[0],f[1]||'suspendue');$('#lgMsg').textContent=t+'. '+m}if(sessionStorage.getItem('elimu_veille')){sessionStorage.removeItem('elimu_veille');$('#lgMsg').textContent='Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous.'}}catch{}return}
   demarrer(session);
