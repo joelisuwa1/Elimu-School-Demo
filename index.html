@@ -268,6 +268,11 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
     <div id="listEl"></div>
     <div class="acts"><button id="csvEl">Télécharger la liste (CSV)</button><button id="clrEx" class="del adm" hidden>Supprimer les données d'exemple</button></div>
   </div>
+  <div class="card" id="anc" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3>Anciens élèves <span class="mut" id="nbAn"></span></h3><label style="flex:0 1 260px">Rechercher<input id="qAn" type="search" placeholder="Nom ou matricule"></label></div>
+    <p class="mut sm" style="margin:0 0 10px">Ils ne comptent plus dans l’effectif. Leurs paiements, reçus, points et sanctions sont gardés.</p>
+    <div id="listAn"></div><p class="sm" id="anMsg" role="status"></p>
+  </div>
 </section>
 
 <section class="v" id="v-minerval" hidden>
@@ -656,6 +661,13 @@ td.n{white-space:nowrap}
 </style>
 <div id="maj" role="status" hidden><div><b id="majT"></b><p id="majP"></p></div><div class="acts"><button type="button" class="pri" id="majOui">Mettre à jour</button><button type="button" id="majNon">Plus tard</button></div></div>
 <div id="majOk" role="status" hidden>Elimu School est à jour.</div>
+<dialog id="dpDlg" aria-labelledby="dpT"><form id="fDp"><h3 id="dpT"></h3><p class="mut" id="dpS"></p>
+  <div class="dpC" id="dpC"><label><input type="radio" name="dpK" value="abs">Absence longue</label><label><input type="radio" name="dpK" value="dep">Départ définitif</label></div>
+  <div id="dpA" class="dpG"><label>Raison<select id="dpAt"><option value="voyage">Voyage</option><option value="maladie">Maladie</option><option value="exclusion">Exclusion temporaire</option><option value="autre">Autre</option></select></label><label>À partir du<input type="date" id="dpAd"></label><label><span id="dpAuL">Dernier jour (vide si inconnu)</span><input type="date" id="dpAu"></label></div>
+  <div id="dpD" class="dpG"><label>Motif<select id="dpDm"><option value="transfert">Transfert vers une autre école</option><option value="renvoi">Renvoi</option><option value="abandon">Abandon</option><option value="autre">Autre</option></select></label><label>Date du départ<input type="date" id="dpDd"></label><label id="dpDeL">Nouvelle école (facultatif)<input id="dpDe" maxlength="120"></label></div>
+  <p class="dpI" id="dpI"></p><p class="dpE" id="dpE" role="alert"></p>
+  <div class="acts"><button type="submit" class="pri" id="dpOk"></button><button type="button" id="dpFin" hidden>L’élève est revenu</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
+<dialog id="reDlg" aria-labelledby="reT"><form id="fRe"><h3 id="reT"></h3><p class="mut">Il retrouve tout son dossier : paiements, reçus, points et sanctions. Les tranches de l’année seront de nouveau comptées.</p><label>Classe<select id="reC" required></select></label><p class="dpE" id="reE" role="alert"></p><div class="acts"><button type="submit" class="pri">Réintégrer l’élève</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
 <dialog id="comDlg" aria-labelledby="comDT"><div class="cdh"><h3 id="comDT">Communiqués</h3><button type="button" id="comX">Fermer</button></div><ul id="comL"></ul></dialog>
 <div id="veille" role="alertdialog" aria-labelledby="veilleT" hidden><div class="card"><h2 id="veilleT">Êtes-vous toujours là ?</h2><p>Pour protéger les données de l’école, vous serez déconnecté dans <b><span id="veilleS">60</span> secondes</b>.</p><div class="acts"><button type="button" class="pri" id="veilleOk">Rester connecté</button></div></div></div>
 <div id="dlg" hidden><div class="card"><p id="dlgT" style="margin-top:0"></p><label id="dlgL" hidden><span id="dlgLT">Raison</span><textarea id="dlgM" rows="3" maxlength="300"></textarea></label><p class="sm" id="dlgE" role="alert" style="margin:6px 0 0"></p><div class="acts"><button class="pri" id="dlgOk">Confirmer</button><button id="dlgNo">Annuler</button></div></div></div>
@@ -789,7 +801,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const fdate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
-const S={cfg:null,el:[],pa:[],no:{},conduite:{},resultats:{},discipline:{},personnel:{},demandes:{},clot:{},rd:{c:0,e:0,p:0,n:0},view:'accueil',edit:null,draft:null,dirty:false};
+const S={cfg:null,el:[],tous:[],pa:[],no:{},conduite:{},resultats:{},discipline:{},personnel:{},demandes:{},clot:{},rd:{c:0,e:0,p:0,n:0},view:'accueil',edit:null,draft:null,dirty:false};
 let db=null,dl=null;
 const cur=()=>S.cfg?.devise||'USD';
 const money=n=>{const c=cur();const s=(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:c==='USD'?2:0,maximumFractionDigits:2});return c==='USD'?s+' $':s+' FC'};
@@ -812,15 +824,27 @@ const insOn=()=>!!S.cfg?.inscription&&num(S.cfg?.fraisInsc)>0;
 const insFixe=()=>num(S.cfg?.fraisInsc);
 const payeIns=t=>!t||t==='nouveau'||t==='transfere';
 const fraisIns=e=>insOn()&&payeIns(e.type)?insFixe():0;
-function duDe(e){const c=clById(e.classeId);if(!c)return{frais:0,du:0};const frais=num(c.frais);const t=today();const pct=(S.cfg.tranches||[]).filter(x=>x.echeance&&x.echeance<=t).reduce((s,x)=>s+num(x.pct),0);return{frais,du:frais*Math.min(pct,100)/100}}
+function duDe(e){const c=clById(e.classeId);
+  if(e.depart){/* élève parti : seules les tranches arrivées avant son départ restent dues */const f=num(e.depart.frais??c?.frais),q=trAvant(e).reduce((s,x)=>s+num(x.pct),0),d=f*Math.min(q,100)/100;return{frais:d,du:d}}
+  if(!c)return{frais:0,du:0};const frais=num(c.frais);const t=today();const pct=(S.cfg.tranches||[]).filter(x=>x.echeance&&x.echeance<=t).reduce((s,x)=>s+num(x.pct),0);return{frais,du:frais*Math.min(pct,100)/100}}
+const DEP={transfert:'Transfert',renvoi:'Renvoi',abandon:'Abandon',autre:'Autre motif'},ABSL={voyage:'Voyage',maladie:'Maladie',exclusion:'Exclusion temporaire',autre:'Absence longue'};
+const peutSortir=()=>['admin','directeur','etudes'].includes(ROLE.role),peutAbs=()=>peutSortir()||ROLE.role==='secretaire',voitCaisse=()=>['admin','directeur','caisse'].includes(ROLE.role);
+const aDossier=e=>S.pa.some(p=>p.eleveId===e.id)||Object.keys(S.no[e.id]?.n||{}).length>0;
+const aPayer=e=>!e.depart||etat(e).reste>0.001;
+const tagParti=e=>e.depart?` <span class="tag t-mid">Parti le ${esc(fdate(e.depart.date))}</span>`:'';
+const absLe=(e,d)=>{const a=e.absence;return a&&!e.depart&&a.du<=d&&(!a.au||a.au>=d)?a:null};
+const tagAbs=(e,d)=>{const a=absLe(e,d);return a?` <span class="tag t-mid">${esc(ABSL[a.type]||ABSL.autre)}${a.au?`, jusqu’au ${esc(fdate(a.au))}`:''}</span>`:''};
+const classeLe=(c,d)=>S.tous.filter(e=>e.classeId===c&&(!e.depart||e.depart.date>(d||today())));
+const stAbs=(c,d)=>Object.fromEntries(classeLe(c,d).filter(e=>absLe(e,d)).map(e=>[e.id,'J']));
+const trAvant=e=>(S.cfg?.tranches||[]).filter(x=>x.echeance&&x.echeance<=e.depart.date);
 function etat(e){const P=S.pa.filter(p=>p.eleveId===e.id);const pi=P.filter(estIns).reduce((s,p)=>s+num(p.montant),0),pm=P.filter(p=>!estIns(p)).reduce((s,p)=>s+num(p.montant),0);
   const{frais:fm,du:dm}=duDe(e);const fi=fraisIns(e);const resteIns=Math.max(fi-pi,0),resteMin=Math.max(fm-pm,0);const manque=Math.max(dm-pm,0)+resteIns;
   const k=fm+fi>0&&resteIns<0.001&&resteMin<0.001?'solde':manque<0.001?'ajour':'retard';
   return{p:pi+pm,pi,pm,fi,fm,frais:fm+fi,du:dm+fi,reste:resteIns+resteMin,resteIns,resteMin,k,manque}}
-function prochaine(e){const s=etat(e);let left=s.pm;
-  for(const t of S.cfg?.tranches||[]){const part=s.fm*num(t.pct)/100;const r=part-left;left=Math.max(left-part,0);if(r>0.001)return{nom:t.nom,m:Math.round(r*100)/100}}
+function prochaine(e){const s=etat(e);let left=s.pm;const base=e.depart?num(e.depart.frais??clById(e.classeId)?.frais):s.fm;
+  for(const t of e.depart?trAvant(e):S.cfg?.tranches||[]){const part=base*num(t.pct)/100;const r=part-left;left=Math.max(left-part,0);if(r>0.001)return{nom:t.nom,m:Math.round(r*100)/100}}
   return s.resteMin>0.001?{nom:'Autre',m:s.resteMin}:null}
-const prochMat=()=>{const yr=(S.cfg?.annee||today().slice(0,4)).slice(0,4).slice(-2);return`${yr}-${String(S.el.reduce((m,e)=>Math.max(m,parseInt(String(e.matricule).split('-')[1])||0),0)+1).padStart(4,'0')}`};
+const prochMat=()=>{const yr=(S.cfg?.annee||today().slice(0,4)).slice(0,4).slice(-2);return`${yr}-${String(S.tous.reduce((m,e)=>Math.max(m,parseInt(String(e.matricule).split('-')[1])||0),0)+1).padStart(4,'0')}`};
 const prochRecu=()=>'R'+String(S.pa.reduce((mx,p)=>Math.max(mx,parseInt(String(p.recu).replace(/\D/g,''))||0),0)+1).padStart(5,'0');
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem('ecole_'+k);localStorage.setItem('ecole_'+k,v)}catch{}};
 const uniq=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -898,7 +922,7 @@ function render(){
   $('#hNom').textContent=c?.ecole||'Gestion scolaire';
   const lg=logoOk(),hl=$('#hLogo');hl.hidden=!lg;if(lg&&hl.getAttribute('src')!==lg)hl.src=lg;
   fillDl('dl_lieu',uniq(S.el.map(e=>e.lieu)));fillDl('dl_parent',uniq(S.el.map(e=>e.parent)));fillDl('dl_tel',uniq(S.el.map(e=>e.tel)));fillDl('dl_adr',uniq(S.el.map(e=>e.adresse)));
-  fillDl('dl_par',uniq(S.el.map(e=>e.parent).concat(S.pa.map(p=>p.par))));fillDl('dl_el',S.el.map(e=>nomEl(e)+' · '+e.matricule).sort((a,b)=>a.localeCompare(b)));
+  fillDl('dl_par',uniq(S.el.map(e=>e.parent).concat(S.pa.map(p=>p.par))));fillDl('dl_el',S.tous.filter(aPayer).map(e=>nomEl(e)+' · '+e.matricule).sort((a,b)=>a.localeCompare(b)));
   $('#hSub').textContent=!S.rd.c?'Chargement des données…':c?[c.ville,c.prov,c.annee?'Année scolaire '+c.annee:''].filter(Boolean).join(' · '):'École non configurée';
   if(S.rd.c&&!c&&S.view!=='parametres')banner('Commencez par configurer l\u2019école, les classes et le minerval dans Paramètres.');else if(db)banner('');
   ['#e_classe','#p_classe','#bCl'].forEach(s=>fillClassSel($(s),false));
@@ -907,7 +931,7 @@ function render(){
   ({enfants:rEnf,accueil:rAcc,inscriptions:rIns,minerval:rMin,bulletins:rBul,parametres:rPar,activite:rAct,personnel:rPersF,menu:rMenu,discipline:rDisc,examens:rExam,rapports:rRap,ecoles:()=>{}})[S.view]?.()}
 
 function rAcc(){
-  const E=S.el.map(e=>({e,s:etat(e)}));const tot=E.reduce((a,x)=>a+x.s.frais,0),pay=E.reduce((a,x)=>a+x.s.p,0),du=E.reduce((a,x)=>a+x.s.du,0);
+  const E=S.tous.map(e=>({e,s:etat(e)}));const tot=E.reduce((a,x)=>a+x.s.frais,0),pay=E.reduce((a,x)=>a+x.s.p,0),du=E.reduce((a,x)=>a+x.s.du,0);
   const ret=E.filter(x=>x.s.k==='retard');const f=S.el.filter(e=>e.sexe==='F').length;
   const taux=tot?Math.round(pay/tot*100):0;
   $('#dashTitle').textContent=S.el.length?`${taux} % des frais de l\u2019année encaissés`:'Tableau de bord';
@@ -917,8 +941,8 @@ function rAcc(){
     <div class="kpi k-r"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg></span><span class="mut">Dû à ce jour, non payé</span><b style="color:var(--red)">${esc(money(E.reduce((a,x)=>a+x.s.manque,0)))}</b><span class="mut sm">${ret.length} élève${ret.length>1?'s':''} en retard</span></div>
     <div class="kpi k-a"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="mut">Reste à percevoir (année)</span><b>${esc(money(Math.max(tot-pay,0)))}</b><span class="mut sm">${E.filter(x=>x.s.k==='solde').length} élèves soldés</span></div>`;
   $('#parClasse').innerHTML=classes().map(c=>{const L=E.filter(x=>x.e.classeId===c.id);const t=L.reduce((a,x)=>a+x.s.frais,0),p=L.reduce((a,x)=>a+x.s.p,0);const r=t?p/t*100:0;
-    return`<div class="cls"><span><b>${esc(c.nom)}</b><br><span class="mut sm">${L.length} élève${L.length>1?'s':''}</span></span><div class="bar"><i style="width:${Math.min(r,100).toFixed(1)}%"></i></div><span class="sm" style="font-variant-numeric:tabular-nums">${Math.round(r)} %</span></div>`}).join('')||'<p class="mut">Aucune classe.</p>';
-  $('#retards').innerHTML=ret.length?`<table class="stack"><thead><tr><th>Élève</th><th>Classe</th><th class="n">Manque</th><th>Parent</th></tr></thead><tbody>${ret.sort((a,b)=>b.s.manque-a.s.manque).slice(0,12).map(x=>`<tr><td>${esc(nomEl(x.e))}</td><td>${esc(clById(x.e.classeId)?.nom)}</td><td class="n">${esc(money(x.s.manque))}</td><td>${esc(x.e.tel||x.e.parent||'')}</td></tr>`).join('')}</tbody></table>${ret.length>12?`<p class="mut sm">… et ${ret.length-12} autres (voir Minerval).</p>`:''}`:'<p class="mut">Aucun retard.</p>';
+    return`<div class="cls"><span><b>${esc(c.nom)}</b><br><span class="mut sm">${L.filter(x=>!x.e.depart).length} élève${L.filter(x=>!x.e.depart).length>1?'s':''}</span></span><div class="bar"><i style="width:${Math.min(r,100).toFixed(1)}%"></i></div><span class="sm" style="font-variant-numeric:tabular-nums">${Math.round(r)} %</span></div>`}).join('')||'<p class="mut">Aucune classe.</p>';
+  $('#retards').innerHTML=ret.length?`<table class="stack"><thead><tr><th>Élève</th><th>Classe</th><th class="n">Manque</th><th>Parent</th></tr></thead><tbody>${ret.sort((a,b)=>b.s.manque-a.s.manque).slice(0,12).map(x=>`<tr><td>${esc(nomEl(x.e))}${tagParti(x.e)}</td><td>${esc(clById(x.e.classeId)?.nom||x.e.depart?.classe)}</td><td class="n">${esc(money(x.s.manque))}</td><td>${esc(x.e.tel||x.e.parent||'')}</td></tr>`).join('')}</tbody></table>${ret.length>12?`<p class="mut sm">… et ${ret.length-12} autres (voir Minerval).</p>`:''}`:'<p class="mut">Aucun retard.</p>';
   const P=[...S.pa].sort((a,b)=>(b.date+b.t).localeCompare(a.date+a.t)).slice(0,8);
   $('#derniers').innerHTML=P.length?journalT(P):'<p class="mut">Aucun paiement enregistré.</p>';
 }
@@ -928,8 +952,9 @@ function rIns(){
   const q=$('#qEl').value.trim().toLowerCase(),c=$('#cEl').value;
   const L=S.el.filter(e=>(!c||e.classeId===c)&&(!q||(nomEl(e)+' '+e.matricule).toLowerCase().includes(q))).sort((a,b)=>nomEl(a).localeCompare(nomEl(b)));
   $('#nbEl').textContent=`(${L.length})`;
-  $('#listEl').innerHTML=L.length?`<table class="stack"><thead><tr><th>Matricule</th><th>Nom complet</th><th>Sexe</th><th>Classe</th><th>Parent</th><th>Téléphone</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc(e.matricule)}</td><td><b>${esc(nomEl(e))}</b>${e.type==='ancien'?' <span class="sm mut">(réinscription)</span>':''}${e.exemple?' <span class="tag t-mid">exemple</span>':''}</td><td>${esc(e.sexe)}</td><td>${esc(clById(e.classeId)?.nom||'—')}</td><td>${esc(e.parent)}</td><td>${esc(e.tel)}</td><td>${ecr('eleves')?`<button class="lnk ecr" data-ed="${esc(e.id)}">Modifier</button>`:''}<button class="lnk del ecr adm" data-rm="${esc(e.id)}">Supprimer</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève pour ce filtre.</p>';
-  $('#clrEx').hidden=!S.el.some(e=>e.exemple);
+  $('#listEl').innerHTML=L.length?`<table class="stack"><thead><tr><th>Matricule</th><th>Nom complet</th><th>Sexe</th><th>Classe</th><th>Parent</th><th>Téléphone</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc(e.matricule)}</td><td><b>${esc(nomEl(e))}</b>${e.type==='ancien'?' <span class="sm mut">(réinscription)</span>':''}${e.exemple?' <span class="tag t-mid">exemple</span>':''}${tagAbs(e,today())}</td><td>${esc(e.sexe)}</td><td>${esc(clById(e.classeId)?.nom||'—')}</td><td>${esc(e.parent)}</td><td>${esc(e.tel)}</td><td>${ecr('eleves')?`<button class="lnk ecr" data-ed="${esc(e.id)}">Modifier</button>`:''}${peutAbs()?`<button class="lnk" data-dp="${esc(e.id)}">${peutSortir()?'Départ ou absence':'Absence'}</button>`:''}${aDossier(e)?'':`<button class="lnk del ecr adm" data-rm="${esc(e.id)}">Supprimer</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève pour ce filtre.</p>';
+  rAnc();
+  $('#clrEx').hidden=!S.tous.some(e=>e.exemple);
   eAuto();
 }
 /* remplissage automatique de l'inscription */
@@ -952,7 +977,7 @@ $('#fEleve').addEventListener('submit',async ev=>{ev.preventDefault();if(!db)ret
   const id=old?.id||uid();
   const mat=old?.matricule||prochMat();
   const d={matricule:mat,nom:v.nom.toUpperCase(),postnom:v.postnom.toUpperCase(),prenom:v.prenom,type:v.type||'nouveau',sexe:v.sexe,naiss:v.naiss,lieu:v.lieu,classeId:v.classe,parent:v.parent,tel:v.tel,adresse:v.adresse,numId:v.numId,dateInscr:v.date||today()};
-  if(old?.exemple)d.exemple=true;
+  if(old?.exemple)d.exemple=true;if(old?.absence)d.absence=old.absence;if(old?.depart)d.depart=old.depart;
   const im=num($('#e_insM').value),payIns=!old&&!$('#e_insBox').hidden&&$('#e_payIns').checked&&im>0;
   try{await db.doc('eleves/'+id).set(d);let msg=(old?'Modifications enregistrées : ':'Élève inscrit : ')+nomEl(d)+' ('+mat+')';
     if(payIns){const pid=uid();const p={eleveId:id,montant:im,devise:cur(),nature:'inscription',tranche:INS,date:d.dateInscr,mode:mem('mode')||'Espèces',par:d.parent,recu:prochRecu(),t:new Date().toISOString()};
@@ -961,18 +986,19 @@ $('#fEleve').addEventListener('submit',async ev=>{ev.preventDefault();if(!db)ret
 });
 $('#fEleveX').onclick=resetEl;
 $('#qEl').addEventListener('input',rIns);$('#cEl').addEventListener('change',rIns);
-$('#listEl').addEventListener('click',async ev=>{const ed=ev.target.dataset.ed,rm=ev.target.dataset.rm;
-  if(ed){const e=S.el.find(x=>x.id===ed);S.edit=ed;const m={type:e.type||'nouveau',nom:e.nom,postnom:e.postnom,prenom:e.prenom,sexe:e.sexe,naiss:e.naiss,lieu:e.lieu,classe:e.classeId,parent:e.parent,tel:e.tel,adresse:e.adresse,numId:e.numId,date:e.dateInscr};EF.forEach(k=>$('#e_'+k).value=m[k]||'');$('#fEleveT').textContent='Modifier : '+nomEl(e);$('#fEleveB').textContent='Enregistrer les modifications';$('#fEleveX').hidden=false;eAuto();$('#fEleve').scrollIntoView({behavior:'smooth'})}
-  if(rm){const e=S.el.find(x=>x.id===rm);const np=S.pa.filter(p=>p.eleveId===rm).length;
-    if(await ask(`Supprimer ${nomEl(e)} ? Ses notes${np?` et ses ${np} paiement(s)`:''} seront aussi supprimés. Cette action est définitive.`)){await db.doc('eleves/'+rm).delete();if(S.no[rm])await db.doc('notes/'+rm).delete();for(const p of S.pa.filter(p=>p.eleveId===rm))await db.doc('paiements/'+p.id).delete()}}
+$('#listEl').addEventListener('click',async ev=>{const ed=ev.target.dataset.ed,rm=ev.target.dataset.rm;if(ev.target.dataset.dp){dpOuvrir(ev.target.dataset.dp);return}
+  if(ed){const e=S.tous.find(x=>x.id===ed);S.edit=ed;const m={type:e.type||'nouveau',nom:e.nom,postnom:e.postnom,prenom:e.prenom,sexe:e.sexe,naiss:e.naiss,lieu:e.lieu,classe:e.classeId,parent:e.parent,tel:e.tel,adresse:e.adresse,numId:e.numId,date:e.dateInscr};EF.forEach(k=>$('#e_'+k).value=m[k]||'');$('#fEleveT').textContent='Modifier : '+nomEl(e);$('#fEleveB').textContent='Enregistrer les modifications';$('#fEleveX').hidden=false;eAuto();$('#fEleve').scrollIntoView({behavior:'smooth'})}
+  if(rm){const e=S.tous.find(x=>x.id===rm);
+    if(aDossier(e)){$('#fEleveMsg').textContent='Cet élève a déjà des paiements ou des points : enregistrez plutôt son départ.';return}
+    if(await ask(`Supprimer la fiche de ${nomEl(e)} ? Faites-le seulement si elle a été créée par erreur. Cette action est définitive.`))try{await db.doc('eleves/'+rm).delete();if(S.no[rm])await db.doc('notes/'+rm).delete()}catch(er){banner('Suppression impossible : '+er.message)}}
 });
-$('#clrEx').onclick=async()=>{const L=S.el.filter(e=>e.exemple);if(!await ask(`Supprimer les ${L.length} élèves d'exemple, leurs paiements et leurs notes ?`))return;
-  for(const e of L){await db.doc('eleves/'+e.id).delete();if(S.no[e.id])await db.doc('notes/'+e.id).delete();for(const p of S.pa.filter(p=>p.eleveId===e.id))await db.doc('paiements/'+p.id).delete()}};
+$('#clrEx').onclick=async()=>{const L=S.tous.filter(e=>e.exemple);if(!await ask(`Supprimer les ${L.length} élèves d'exemple, leurs paiements et leurs notes ?`))return;
+  for(const e of L){for(const p of S.pa.filter(p=>p.eleveId===e.id))await db.doc('paiements/'+p.id).delete();if(S.no[e.id])await db.doc('notes/'+e.id).delete();await db.doc('eleves/'+e.id).delete()}};
 
 /* minerval */
 function rMin(){
   const pc_=$('#p_classe').value;const ps=$('#p_eleve');const keep=ps.value;
-  ps.innerHTML='<option value="">— choisir —</option>'+S.el.filter(e=>e.classeId===pc_).sort((a,b)=>nomEl(a).localeCompare(nomEl(b))).map(e=>`<option value="${esc(e.id)}">${esc(nomEl(e))} · ${esc(e.matricule)}</option>`).join('');
+  ps.innerHTML='<option value="">— choisir —</option>'+S.tous.filter(e=>e.classeId===pc_&&aPayer(e)).sort((a,b)=>nomEl(a).localeCompare(nomEl(b))).map(e=>`<option value="${esc(e.id)}">${esc(nomEl(e))} · ${esc(e.matricule)}${e.depart?' (parti)':''}</option>`).join('');
   if([...ps.options].some(o=>o.value===keep))ps.value=keep;
   const tr=$('#p_tranche'),tk=tr.value;const nat=$('#p_nature');nat.querySelector('[value=inscription]').hidden=nat.querySelector('[value=inscription]').disabled=!insOn();if(!insOn())nat.value='minerval';$('#p_trL').hidden=nat.value==='inscription';
   tr.innerHTML=(S.cfg?.tranches||[]).map(t=>`<option>${esc(t.nom)}</option>`).join('')+'<option>Autre</option>';if([...tr.options].some(o=>o.value===tk))tr.value=tk;
@@ -980,8 +1006,8 @@ function rMin(){
   const md=mem('mode');if(md&&!$('#p_mode').dataset.set){$('#p_mode').value=md;$('#p_mode').dataset.set=1}
   pInfo();
   const c=$('#sCl').value,k=$('#sEt').value;
-  const L=S.el.filter(e=>!c||e.classeId===c).map(e=>({e,s:etat(e)})).filter(x=>!k||x.s.k===k).sort((a,b)=>nomEl(a.e).localeCompare(nomEl(b.e)));
-  $('#situation').innerHTML=L.length?`<table class="stack"><thead><tr><th>Élève</th><th>Classe</th>${insOn()?'<th>Inscription</th>':''}<th class="n">Minerval</th><th class="n">Payé</th><th class="n">Reste</th><th>État</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(nomEl(x.e))}</td><td>${esc(clById(x.e.classeId)?.nom)}</td>${insOn()?`<td>${!x.s.fi?'—':x.s.resteIns<0.001?'<span class="tag t-ok">Payée</span>':`<span class="tag t-bad">${esc(money(x.s.resteIns))} dû</span>`}</td>`:''}<td class="n">${esc(money(x.s.fm))}</td><td class="n">${esc(money(x.s.p))}</td><td class="n">${esc(money(x.s.reste))}</td><td>${tagEt(x.s.k)}${x.s.k==='retard'?` <span class="sm mut">manque ${esc(money(x.s.manque))}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève pour ce filtre.</p>';
+  const L=S.tous.filter(e=>(!c||e.classeId===c)&&aPayer(e)).map(e=>({e,s:etat(e)})).filter(x=>!k||x.s.k===k).sort((a,b)=>nomEl(a.e).localeCompare(nomEl(b.e)));
+  $('#situation').innerHTML=L.length?`<table class="stack"><thead><tr><th>Élève</th><th>Classe</th>${insOn()?'<th>Inscription</th>':''}<th class="n">Minerval</th><th class="n">Payé</th><th class="n">Reste</th><th>État</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(nomEl(x.e))}${tagParti(x.e)}</td><td>${esc(clById(x.e.classeId)?.nom)}</td>${insOn()?`<td>${!x.s.fi?'—':x.s.resteIns<0.001?'<span class="tag t-ok">Payée</span>':`<span class="tag t-bad">${esc(money(x.s.resteIns))} dû</span>`}</td>`:''}<td class="n">${esc(money(x.s.fm))}</td><td class="n">${esc(money(x.s.p))}</td><td class="n">${esc(money(x.s.reste))}</td><td>${tagEt(x.s.k)}${x.s.k==='retard'?` <span class="sm mut">manque ${esc(money(x.s.manque))}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève pour ce filtre.</p>';
   const P=[...S.pa].sort((a,b)=>(b.date+b.t).localeCompare(a.date+a.t));
   $('#journal').innerHTML=P.length?journalT(P,true):'<p class="mut">Aucun paiement enregistré.</p>';
   rDem();
@@ -1013,24 +1039,24 @@ $('#dmListe').addEventListener('click',async ev=>{const x=ev.target.dataset,id=x
     else if(x.dmo){if(!await ask(d.type==='annulation'?`Accepter l’annulation du reçu ${d.recu} de ${money(num(d.avant.montant))} ? Le paiement sera retiré du compte de l’élève.`:`Accepter la correction du reçu ${d.recu} ?`))return;await dmRpc('decider_demande',{p_id:id,p_ok:true,p_note:null});m.textContent=`Demande acceptée : reçu ${d.recu} ${d.type==='annulation'?'annulé':'corrigé'}.`}
     else{const n=await askMotif(`Refuser la demande sur le reçu ${d.recu} ? Le paiement ne changera pas.`,'Réponse au caissier (facultatif)',false);if(n===null)return;await dmRpc('decider_demande',{p_id:id,p_ok:false,p_note:n});m.textContent='Demande refusée : le paiement n’a pas changé.'}
   }catch(er){m.textContent='Échec : '+er.message}});
-function journalT(P,full){return`<table class="stack"><thead><tr><th>Reçu</th><th>Date</th><th>Élève</th><th>Classe</th><th>Tranche</th><th class="n">Montant</th>${full?'<th></th>':''}</tr></thead><tbody>${P.map(p=>{const e=S.el.find(x=>x.id===p.eleveId);return`<tr><td>${esc(p.recu)}</td><td>${esc(fdate(p.date))}</td><td>${esc(e?nomEl(e):'(élève supprimé)')}</td><td>${esc(clById(e?.classeId)?.nom||'')}</td><td>${esc(p.tranche)}</td><td class="n"><b>${esc(money(num(p.montant)))}</b>${p.historique?.length?`<br><span class="tag t-mid" title="${esc(p.historique.map(h=>'Corrigé le '+new Date(h.le).toLocaleString('fr-FR')+' par '+h.par+(h.avant.montant!=null?' (ancien montant : '+money(num(h.avant.montant))+')':'')).join(' | '))}">modifié</span>`:''}</td>${full?`<td><button class="lnk" data-rc="${esc(p.id)}">Reçu</button>${dmAtt(p.id)?'<span class="tag t-mid">Demande en attente</span>':`<button class="lnk ecr" data-mp="${esc(p.id)}">${estCaisse()?'Corriger':'Modifier'}</button><button class="lnk del ecr" data-rp="${esc(p.id)}">Annuler</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`}
-function pInfo(){const e=S.el.find(x=>x.id===$('#p_eleve').value);const el=$('#p_info');if(!e){el.textContent='';return}const s=etat(e);
+function journalT(P,full){return`<table class="stack"><thead><tr><th>Reçu</th><th>Date</th><th>Élève</th><th>Classe</th><th>Tranche</th><th class="n">Montant</th>${full?'<th></th>':''}</tr></thead><tbody>${P.map(p=>{const e=S.tous.find(x=>x.id===p.eleveId);return`<tr><td>${esc(p.recu)}</td><td>${esc(fdate(p.date))}</td><td>${esc(e?nomEl(e):'(élève supprimé)')}</td><td>${esc(clById(e?.classeId)?.nom||'')}</td><td>${esc(p.tranche)}</td><td class="n"><b>${esc(money(num(p.montant)))}</b>${p.historique?.length?`<br><span class="tag t-mid" title="${esc(p.historique.map(h=>'Corrigé le '+new Date(h.le).toLocaleString('fr-FR')+' par '+h.par+(h.avant.montant!=null?' (ancien montant : '+money(num(h.avant.montant))+')':'')).join(' | '))}">modifié</span>`:''}</td>${full?`<td><button class="lnk" data-rc="${esc(p.id)}">Reçu</button>${dmAtt(p.id)?'<span class="tag t-mid">Demande en attente</span>':`<button class="lnk ecr" data-mp="${esc(p.id)}">${estCaisse()?'Corriger':'Modifier'}</button><button class="lnk del ecr" data-rp="${esc(p.id)}">Annuler</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`}
+function pInfo(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);const el=$('#p_info');if(!e){el.textContent='';return}const s=etat(e);
   el.innerHTML=`Minerval annuel <b>${esc(money(s.fm))}</b>${s.fi?` + inscription <b>${esc(money(s.fi))}</b>${s.resteIns<0.001?' (payée)':''}`:''} · déjà payé <b>${esc(money(s.p))}</b> · reste <b>${esc(money(s.reste))}</b> · ${tagEt(s.k)}`}
-function pAuto(){const e=S.el.find(x=>x.id===$('#p_eleve').value);if(!e){pInfo();return}
+function pAuto(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);if(!e){pInfo();return}
   $('#p_par').value=e.parent||'';$('#p_date').value=today();natAuto()}
-function natAuto(){const e=S.el.find(x=>x.id===$('#p_eleve').value);const ins=$('#p_nature').value==='inscription';$('#p_trL').hidden=ins;if(!e){pInfo();return}const s=etat(e);const msg=$('#fPaieMsg');
+function natAuto(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);const ins=$('#p_nature').value==='inscription';$('#p_trL').hidden=ins;if(!e){pInfo();return}const s=etat(e);const msg=$('#fPaieMsg');
   if(ins){$('#p_montant').value=s.resteIns>0.001?Math.round(s.resteIns*100)/100:'';msg.textContent=!payeIns(e.type)?'Ancien élève ou redoublant : pas de frais d\u2019inscription.':s.resteIns>0.001?`Frais d'inscription restant : ${money(s.resteIns)}.`:'Frais d\u2019inscription déjà payés.'}
   else{const n=prochaine(e);if(n){const tr=$('#p_tranche');if([...tr.options].some(o=>o.value===n.nom))tr.value=n.nom;$('#p_montant').value=n.m}else $('#p_montant').value='';
     msg.textContent=(n?`Prochain montant attendu : ${n.nom} (${money(n.m)}) — modifiable.`:'Minerval entièrement payé.')+(s.resteIns>0.001?` Attention : frais d'inscription non payés (${money(s.resteIns)}).`:'')}
   pInfo()}
-function trAuto(){const e=S.el.find(x=>x.id===$('#p_eleve').value);if(!e)return;const n=prochaine(e);if(n&&n.nom===$('#p_tranche').value)$('#p_montant').value=n.m}
+function trAuto(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);if(!e)return;const n=prochaine(e);if(n&&n.nom===$('#p_tranche').value)$('#p_montant').value=n.m}
 $('#p_classe').addEventListener('change',()=>{rMin();pAuto()});$('#p_eleve').addEventListener('change',pAuto);$('#p_tranche').addEventListener('change',trAuto);$('#p_nature').addEventListener('change',natAuto);
 $('#p_mode').addEventListener('change',()=>mem('mode',$('#p_mode').value));
 $('#p_cherche').addEventListener('change',()=>{const v=$('#p_cherche').value.trim().toLowerCase();if(!v)return;
-  const e=S.el.find(x=>(nomEl(x)+' · '+x.matricule).toLowerCase()===v)||S.el.find(x=>String(x.matricule).toLowerCase()===v)||(()=>{const L=S.el.filter(x=>(nomEl(x)+' '+x.matricule).toLowerCase().includes(v));return L.length===1?L[0]:null})();
+  const B=S.tous.filter(aPayer),e=B.find(x=>(nomEl(x)+' · '+x.matricule).toLowerCase()===v)||B.find(x=>String(x.matricule).toLowerCase()===v)||(()=>{const L=B.filter(x=>(nomEl(x)+' '+x.matricule).toLowerCase().includes(v));return L.length===1?L[0]:null})();
   if(!e){$('#fPaieMsg').textContent='Aucun élève unique trouvé : précisez le nom ou le matricule.';return}
   $('#p_classe').value=e.classeId;rMin();$('#p_eleve').value=e.id;pAuto();$('#p_cherche').value='';$('#p_montant').focus()});$('#sCl').addEventListener('change',rMin);$('#sEt').addEventListener('change',rMin);
-$('#fPaie').addEventListener('submit',async ev=>{ev.preventDefault();if(!db)return;const e=S.el.find(x=>x.id===$('#p_eleve').value);const m=num($('#p_montant').value);
+$('#fPaie').addEventListener('submit',async ev=>{ev.preventDefault();if(!db)return;const e=S.tous.find(x=>x.id===$('#p_eleve').value);const m=num($('#p_montant').value);
   if(!e||m<=0){$('#fPaieMsg').textContent='Choisissez un élève et un montant positif.';return}
   if(S.editPay){const old=S.pa.find(x=>x.id===S.editPay);if(!old){finEdit();return}const insE=$('#p_nature').value==='inscription';
     const d={...old,eleveId:e.id,montant:m,nature:insE?'inscription':'minerval',tranche:insE?INS:$('#p_tranche').value,date:$('#p_date').value,mode:$('#p_mode').value,par:$('#p_par').value.trim()};delete d.id;
@@ -1050,7 +1076,7 @@ $('#fPaie').addEventListener('submit',async ev=>{ev.preventDefault();if(!db)retu
 });
 const qui=()=>($('#who')?.textContent||'').trim()||'non identifié';
 function finEdit(){S.editPay=null;$('#pSubmit').textContent='Enregistrer et émettre le reçu';$('#pEditX').hidden=true;$('#pEditInfo').hidden=true}
-function editPay(id){const p=S.pa.find(x=>x.id===id);const e=p&&S.el.find(x=>x.id===p.eleveId);if(!e){$('#fPaieMsg').textContent='Élève introuvable pour ce paiement.';return}
+function editPay(id){const p=S.pa.find(x=>x.id===id);const e=p&&S.tous.find(x=>x.id===p.eleveId);if(!e){$('#fPaieMsg').textContent='Élève introuvable pour ce paiement.';return}
   S.editPay=id;$('#p_classe').value=e.classeId;rMin();$('#p_eleve').value=e.id;
   const ins=estIns(p);$('#p_nature').value=ins?'inscription':'minerval';$('#p_trL').hidden=ins;
   if(!ins){const tr=$('#p_tranche');if(![...tr.options].some(o=>o.value===p.tranche))tr.insertAdjacentHTML('beforeend',`<option>${esc(p.tranche)}</option>`);tr.value=p.tranche}
@@ -1072,11 +1098,11 @@ const docCss='body{font:14px/1.5 Arial,sans-serif;color:#111;max-width:780px;mar
 function fichier(nom,html){const full=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(nom)}</title><style>${docCss}</style></head><body>${html}</body></html>`;save(nom+'.html',full,'text/html')}
 function save(filename,text,type){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
 const enTete=()=>`<div class="hd"><div style="display:flex;gap:12px;align-items:center">${logoOk()?`<img src="${esc(logoOk())}" alt="Logo" style="width:72px;height:72px;object-fit:contain">`:''}<div><h1>${esc(S.cfg?.ecole||'')}</h1><div>${esc([S.cfg?.ville,S.cfg?.prov].filter(Boolean).join(' – '))}</div></div></div><div style="text-align:right">Année scolaire<br><b>${esc(S.cfg?.annee||'')}</b></div></div>`;
-function recu(p,eo){const e=eo?{...eo,id:p.eleveId}:S.el.find(x=>x.id===p.eleveId);if(!e)return;const s=etat(e);
+function recu(p,eo){const e=eo?{...eo,id:p.eleveId}:S.tous.find(x=>x.id===p.eleveId);if(!e)return;const s=etat(e);
   fichier('Recu '+p.recu+' '+nomEl(e),`${enTete()}<h2>REÇU DE PAIEMENT N° ${esc(p.recu)}</h2>${p.historique?.length?`<p style="color:#a00;margin:-6px 0 12px">Reçu corrigé le ${esc(new Date(p.historique.at(-1).le).toLocaleDateString('fr-FR'))}${p.historique.at(-1).avant.montant!=null?' – ancien montant : '+esc(money(num(p.historique.at(-1).avant.montant))):''}. Ce reçu remplace le précédent.</p>`:''}<table><tr><th class="l">Élève</th><td class="l">${esc(nomEl(e))}</td></tr><tr><th class="l">Matricule</th><td class="l">${esc(e.matricule)}</td></tr><tr><th class="l">Classe</th><td class="l">${esc(clById(e.classeId)?.nom)}</td></tr><tr><th class="l">Objet</th><td class="l">${esc(estIns(p)?INS:'Minerval – '+p.tranche)}</td></tr><tr><th class="l">Montant reçu</th><td class="l"><b>${esc(money(num(p.montant)))}</b></td></tr><tr><th class="l">Mode</th><td class="l">${esc(p.mode)}</td></tr><tr><th class="l">Payé par</th><td class="l">${esc(p.par||e.parent||'')}</td></tr><tr><th class="l">Date</th><td class="l">${esc(fdate(p.date))}</td></tr><tr><th class="l">Total payé à ce jour</th><td class="l">${esc(money(s.p))} sur ${esc(money(s.frais))}</td></tr><tr><th class="l">Reste à payer</th><td class="l">${esc(money(s.reste))}</td></tr></table><div class="sig"><span>Signature du parent</span><span>Le comptable / l'économe</span></div>`)}
 const csv=r=>r.map(x=>x.map(v=>{v=String(v??'');return/[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
 $('#csvEl').onclick=()=>save('Eleves.csv','\ufeff'+csv([['Matricule','Nom','Postnom','Prénom','Sexe','Naissance','Lieu','Classe','Parent','Téléphone','Adresse','Inscrit le','Frais d\u2019inscription','Inscription payée','Minerval','Minerval payé','Reste total']].concat(S.el.map(e=>{const s=etat(e);return[e.matricule,e.nom,e.postnom,e.prenom,e.sexe,e.naiss,e.lieu,clById(e.classeId)?.nom,e.parent,e.tel,e.adresse,e.dateInscr,s.fi,s.pi,s.fm,s.pm,s.reste]}))),'text/csv');
-$('#csvPa').onclick=()=>save('Paiements.csv','\ufeff'+csv([['Reçu','Date','Matricule','Élève','Classe','Tranche','Montant','Devise','Mode','Payé par']].concat(S.pa.map(p=>{const e=S.el.find(x=>x.id===p.eleveId);return[p.recu,p.date,e?.matricule,e?nomEl(e):'',clById(e?.classeId)?.nom,p.tranche,p.montant,p.devise,p.mode,p.par]}))),'text/csv');
+$('#csvPa').onclick=()=>save('Paiements.csv','\ufeff'+csv([['Reçu','Date','Matricule','Élève','Classe','Tranche','Montant','Devise','Mode','Payé par']].concat(S.pa.map(p=>{const e=S.tous.find(x=>x.id===p.eleveId);return[p.recu,p.date,e?.matricule,e?nomEl(e):'',clById(e?.classeId)?.nom,p.tranche,p.montant,p.devise,p.mode,p.par]}))),'text/csv');
 
 /* bulletins */
 let bKey='';
@@ -1090,7 +1116,7 @@ function rBul(){
   if(key!==bKey||!$('#bZone').contains(document.activeElement)){bKey=key;grille()}else majGrille();
   classeT();rClot();
 }
-function grille(){const e=S.el.find(x=>x.id===$('#bEl').value);const z=$('#bZone');
+function grille(){const e=S.tous.find(x=>x.id===$('#bEl').value);const z=$('#bZone');
   if(!e){z.innerHTML='<p class="mut">Aucun élève dans cette classe.</p>';return}
   const c=clById(e.classeId);if(!c?.cours?.length){z.innerHTML='<p class="mut">Aucun cours défini pour cette classe. Ajoutez-les dans Paramètres.</p>';return}
   const n=S.no[e.id]?.n||{};
@@ -1105,7 +1131,7 @@ function grille(){const e=S.el.find(x=>x.id===$('#bEl').value);const z=$('#bZone
   </tbody></table></div><p class="sm" id="bMsg" style="margin:8px 0 0;color:var(--red)"></p><p class="sm" id="bAppr" style="margin:10px 0 0"></p>
   <div class="row" style="margin-top:12px"><label style="flex:0 1 280px">Décision de fin d'année (délibération)<select id="bDec" ${ecr('resultats')?'':'disabled'}><option value="">— Pas encore décidée —</option>${Object.entries(DEC).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label></div>`;
   majGrille()}
-function majGrille(){const e=S.el.find(x=>x.id===$('#bEl').value);if(!e)return;const b=bilan(e);const n=S.no[e.id]?.n||{};
+function majGrille(){const e=S.tous.find(x=>x.id===$('#bEl').value);if(!e)return;const b=bilan(e);const n=S.no[e.id]?.n||{};
   $$('#bZone tr[data-c]').forEach(tr=>{const nom=tr.dataset.c;const l=b.lignes.find(x=>x.co.nom===nom);
     tr.querySelectorAll('input').forEach(i=>{if(i!==document.activeElement){const v=n[nom]?.[i.dataset.k]??'';if(i.value!==String(v))i.value=v}i.classList.toggle('bad',i.value!==''&&(num(i.value)>num(i.dataset.m)||num(i.value)<0))});
     tr.querySelectorAll('[data-o]').forEach(td=>{const v=l?.L[td.dataset.o];td.textContent=v==null?'':String(Math.round(v*10)/10).replace('.',',');td.classList.toggle('bad',v!=null&&l.m&&v<l.m*(td.dataset.o==='TG'?8:4)/2)})});
@@ -1116,7 +1142,7 @@ function majGrille(){const e=S.el.find(x=>x.id===$('#bEl').value);if(!e)return;c
   $$('#bZone [data-cd]').forEach(s=>{if(s!==document.activeElement){const v=S.conduite[e.id]?.c?.[s.dataset.cd]||'';if(s.value!==v)s.value=v}});const dz=$('#bDec');if(dz&&dz!==document.activeElement)dz.value=S.resultats[e.id]?.decision||'';
   const last=[...COLS].reverse().find(([k])=>b.P[k]!=null);
   $('#bAppr').innerHTML=last?`Résultat (${esc(last[1])}) : <b>${esc(pc(b.P[last[0]]))}</b> — ${esc(appr(b.P[last[0]]))}`:'<span class="mut">Aucune note saisie.</span>'}
-$('#bZone').addEventListener('change',async ev=>{const i=ev.target;if(!db)return;const e=S.el.find(x=>x.id===$('#bEl').value);if(!e)return;
+$('#bZone').addEventListener('change',async ev=>{const i=ev.target;if(!db)return;const e=S.tous.find(x=>x.id===$('#bEl').value);if(!e)return;
   if(i.dataset.cd){if(!await saveCond(e,i.dataset.cd,i.value))majGrille();return}
   if(i.id==='bDec'){await saveRes(e,{decision:i.value});return}
   if(!i.dataset.k||i.readOnly)return;const nom=i.closest('tr').dataset.c;const old=S.no[e.id]?.n?.[nom]?.[i.dataset.k]??'';
@@ -1127,7 +1153,7 @@ $('#bZone').addEventListener('change',async ev=>{const i=ev.target;if(!db)return
   S.no[e.id]=cur_;majGrille();classeT();
   try{await db.doc('notes/'+e.id).set(cur_)}catch(er){banner('Note non enregistrée : '+er.message)}});
 $('#bZone').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset.k){ev.preventDefault();const all=$$('#bZone input');const i=all.indexOf(ev.target);all[i+1]?.focus()}});
-$('#bZone').addEventListener('click',ev=>{if(ev.target.id==='bDl')bulletin(S.el.find(x=>x.id===$('#bEl').value))});
+$('#bZone').addEventListener('click',ev=>{if(ev.target.id==='bDl')bulletin(S.tous.find(x=>x.id===$('#bEl').value))});
 $('#bCl').addEventListener('change',rBul);$('#bEl').addEventListener('change',rBul);$('#bCol').addEventListener('change',classeT);
 const step=d=>{const s=$('#bEl');const i=s.selectedIndex+d;if(i>=0&&i<s.options.length){s.selectedIndex=i;rBul()}};$('#bPrev').onclick=()=>step(-1);$('#bNext').onclick=()=>step(1);
 function classeT(){const c=$('#bCl').value,k=$('#bCol').value||'TG';const pl=places(c,k);
@@ -1167,10 +1193,10 @@ let APPEL={key:''};
 const ST_AP={P:'Présent',A:'Absent',R:'En retard',J:'Absent justifié'};
 function fillSel(sel,L,keep){const v=keep??sel.value;sel.innerHTML=L.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');if([...sel.options].some(o=>o.value===v))sel.value=v}
 function rDisc(){fillSel($('#dCl'),mesClasses().map(c=>[c.id,c.nom]));if(!$('#dDate').value)$('#dDate').value=today();if(!$('#s_date').value)$('#s_date').value=today();
-  const c=$('#dCl').value,dt=$('#dDate').value;const L=S.el.filter(e=>e.classeId===c).sort((a,b)=>nomEl(a).localeCompare(nomEl(b)));const ed=ecr('discipline');
-  const key=c+'|'+dt,doc=S.discipline['a-'+c+'-'+dt];if(APPEL.key!==key){APPEL={key,st:{...(doc?.st||{})}}}
+  const c=$('#dCl').value,dt=$('#dDate').value;const L=classeLe(c,dt).sort((a,b)=>nomEl(a).localeCompare(nomEl(b)));const ed=ecr('discipline');
+  const key=c+'|'+dt,doc=S.discipline['a-'+c+'-'+dt];if(APPEL.key!==key){APPEL={key,st:{...(doc?doc.st||{}:stAbs(c,dt))}}}
   const cum={};Object.values(S.discipline).filter(d=>d.type==='appel'&&d.classeId===c).forEach(d=>Object.entries(d.st||{}).forEach(([id,v])=>{const x=cum[id]??={a:0,r:0};if(v==='A'||v==='J')x.a++;if(v==='R')x.r++}));
-  $('#dAppel').innerHTML=L.length?`<table class="stack"><thead><tr><th>N°</th><th>Élève</th><th>Présence</th><th class="n">Absences (année)</th><th class="n">Retards (année)</th></tr></thead><tbody>${L.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(nomEl(e))}</td><td><select class="ap-sel" data-ap="${esc(e.id)}" ${ed?'':'disabled'} aria-label="Présence de ${esc(nomEl(e))}">${Object.entries(ST_AP).map(([k,l])=>`<option value="${k}"${(APPEL.st[e.id]||'P')===k?' selected':''}>${l}</option>`).join('')}</select></td><td class="n">${cum[e.id]?.a||0}</td><td class="n">${cum[e.id]?.r||0}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève dans cette classe.</p>';
+  $('#dAppel').innerHTML=L.length?`<table class="stack"><thead><tr><th>N°</th><th>Élève</th><th>Présence</th><th class="n">Absences (année)</th><th class="n">Retards (année)</th></tr></thead><tbody>${L.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(nomEl(e))}${tagAbs(e,dt)}</td><td><select class="ap-sel" data-ap="${esc(e.id)}" ${ed?'':'disabled'} aria-label="Présence de ${esc(nomEl(e))}">${Object.entries(ST_AP).map(([k,l])=>`<option value="${k}"${(APPEL.st[e.id]||'P')===k?' selected':''}>${l}</option>`).join('')}</select></td><td class="n">${cum[e.id]?.a||0}</td><td class="n">${cum[e.id]?.r||0}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève dans cette classe.</p>';
   apResume(L,doc);
   fillSel($('#s_el'),L.map(e=>[e.id,nomEl(e)]));
   const SA=Object.entries(S.discipline).filter(([,d])=>d.type==='sanction'&&d.classeId===c).sort((a,b)=>String(b[1].date).localeCompare(String(a[1].date)));
@@ -1180,14 +1206,14 @@ function rDisc(){fillSel($('#dCl'),mesClasses().map(c=>[c.id,c.nom]));if(!$('#dD
 function apResume(L,doc){const n={P:0,A:0,R:0,J:0};L.forEach(e=>n[APPEL.st[e.id]||'P']++);
   $('#dResume').textContent=L.length?`${n.P} présent${n.P>1?'s':''} · ${n.A+n.J} absent${n.A+n.J>1?'s':''}${n.J?` (dont ${n.J} justifié${n.J>1?'s':''})`:''} · ${n.R} en retard${doc?' · appel enregistré':' · pas encore enregistré'}`:''}
 $('#dCl').addEventListener('change',()=>{APPEL.key='';rDisc()});$('#dDate').addEventListener('change',()=>{APPEL.key='';rDisc()});
-$('#dAppel').addEventListener('change',ev=>{const id=ev.target.dataset.ap;if(!id)return;APPEL.st[id]=ev.target.value;const c=$('#dCl').value;apResume(S.el.filter(e=>e.classeId===c),S.discipline['a-'+c+'-'+$('#dDate').value]);$('#dMsg').textContent='Appel modifié : pensez à enregistrer.'});
-$('#dTous').onclick=()=>{APPEL.st={};$$('#dAppel [data-ap]').forEach(s=>s.value='P');const c=$('#dCl').value;apResume(S.el.filter(e=>e.classeId===c),S.discipline['a-'+c+'-'+$('#dDate').value])};
-$('#dSave').onclick=async()=>{const c=$('#dCl').value,dt=$('#dDate').value;if(!c||!dt||!db)return;const st={};S.el.filter(e=>e.classeId===c).forEach(e=>{const v=APPEL.st[e.id];if(v&&v!=='P')st[e.id]=v});
+$('#dAppel').addEventListener('change',ev=>{const id=ev.target.dataset.ap;if(!id)return;APPEL.st[id]=ev.target.value;const c=$('#dCl').value;apResume(classeLe(c,$('#dDate').value),S.discipline['a-'+c+'-'+$('#dDate').value]);$('#dMsg').textContent='Appel modifié : pensez à enregistrer.'});
+$('#dTous').onclick=()=>{const c=$('#dCl').value;APPEL.st=stAbs(c,$('#dDate').value);$$('#dAppel [data-ap]').forEach(s=>s.value=APPEL.st[s.dataset.ap]||'P');apResume(classeLe(c,$('#dDate').value),S.discipline['a-'+c+'-'+$('#dDate').value])};
+$('#dSave').onclick=async()=>{const c=$('#dCl').value,dt=$('#dDate').value;if(!c||!dt||!db)return;const st={};classeLe(c,dt).forEach(e=>{const v=APPEL.st[e.id];if(v&&v!=='P')st[e.id]=v});
   const d={type:'appel',classeId:c,date:dt,st};if(await saveDoc('discipline','a-'+c+'-'+dt,d)){S.discipline['a-'+c+'-'+dt]=d;$('#dMsg').textContent=`Appel du ${fdate(dt)} enregistré.`;rDisc()}};
 $('#fSanc').addEventListener('submit',async ev=>{ev.preventDefault();const id=$('#s_el').value;if(!id||!db)return;const d={type:'sanction',classeId:$('#dCl').value,eleveId:id,date:$('#s_date').value||today(),nature:$('#s_nat').value,motif:$('#s_motif').value.trim()};
   const k='s-'+uid();if(await saveDoc('discipline',k,d)){S.discipline[k]=d;$('#s_motif').value='';$('#sMsg').textContent='Sanction enregistrée pour '+elNom(id)+'.';rDisc()}});
 $('#dSanc').addEventListener('click',async ev=>{const k=ev.target.dataset.sx;if(!k||!db)return;if(!await ask('Supprimer cette sanction ?'))return;try{await db.doc('discipline/'+k).delete();delete S.discipline[k];rDisc()}catch(er){banner('Suppression impossible : '+er.message)}});
-$('#dCond').addEventListener('change',async ev=>{const k=ev.target.dataset.dc;if(!k)return;const e=S.el.find(x=>x.id===ev.target.dataset.el);if(e&&!await saveCond(e,k,ev.target.value))rDisc()});
+$('#dCond').addEventListener('change',async ev=>{const k=ev.target.dataset.dc;if(!k)return;const e=S.tous.find(x=>x.id===ev.target.dataset.el);if(e&&!await saveCond(e,k,ev.target.value))rDisc()});
 
 /* examens nationaux */
 function rExam(){const x=$('#xEx').value;const F=classes().filter(c=>estFinal(c,x));fillSel($('#xCl'),[['','Toutes les classes finalistes'],...F.map(c=>[c.id,c.nom])]);
@@ -1197,7 +1223,7 @@ function rExam(){const x=$('#xEx').value;const F=classes().filter(c=>estFinal(c,
   $('#xKpi').innerHTML=`<div class="kpi"><span class="mut">Finalistes</span><b>${L.length}</b><span class="mut sm">${fi} filles (${L.length?Math.round(fi/L.length*100):0} %)</span></div><div class="kpi"><span class="mut">Inscrits à l'examen</span><b>${ins.length}</b></div><div class="kpi"><span class="mut">Réussites</span><b>${ok.length}</b><span class="mut sm">${ok.length+ko.length?Math.round(ok.length/(ok.length+ko.length)*100)+' % des résultats connus':'résultats pas encore saisis'}</span></div>`;
   $('#xListe').innerHTML=L.length?`<table class="stack"><thead><tr><th>N°</th><th>Nom complet</th><th>Sexe</th><th>Naissance</th><th>N° d'identification</th><th>Classe</th><th>Inscrit</th><th>Résultat</th><th class="n">Points / %</th></tr></thead><tbody>${L.map((e,i)=>{const r=R(e);return`<tr data-x="${esc(e.id)}"><td>${i+1}</td><td><b>${esc(nomEl(e))}</b></td><td>${esc(e.sexe)}</td><td>${esc([fdate(e.naiss),e.lieu].filter(Boolean).join(', '))}</td><td>${esc(e.numId||'')}</td><td>${esc(clById(e.classeId)?.nom)}</td><td><input type="checkbox" data-xf="ins" ${r.ins?'checked':''} ${ed?'':'disabled'} aria-label="Inscrit"></td><td><select data-xf="res" ${ed?'':'disabled'} aria-label="Résultat"><option value="">—</option><option value="R"${r.res==='R'?' selected':''}>Réussi</option><option value="E"${r.res==='E'?' selected':''}>Échoué</option></select></td><td><input data-xf="pts" inputmode="decimal" style="max-width:90px" value="${esc(r.pts??'')}" ${ed?'':'readonly'} aria-label="Points"></td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Aucun élève finaliste.</p>'}
 $('#xEx').addEventListener('change',()=>{$('#xCl').value='';rExam()});$('#xCl').addEventListener('change',rExam);
-$('#xListe').addEventListener('change',async ev=>{const f=ev.target.dataset.xf;if(!f||!db)return;const e=S.el.find(x=>x.id===ev.target.closest('tr').dataset.x);if(!e)return;const x=$('#xEx').value;
+$('#xListe').addEventListener('change',async ev=>{const f=ev.target.dataset.xf;if(!f||!db)return;const e=S.tous.find(x=>x.id===ev.target.closest('tr').dataset.x);if(!e)return;const x=$('#xEx').value;
   const ex=structuredClone(S.resultats[e.id]?.ex||{});const r=ex[x]||{};r[f]=f==='ins'?ev.target.checked:ev.target.value.trim();if(f==='res'&&r.res)r.ins=true;ex[x]=r;
   if(await saveRes(e,{ex})){$('#xMsg').textContent='Enregistré : '+nomEl(e);rExam()}});
 function xLignes(){const x=$('#xEx').value;const F=classes().filter(c=>estFinal(c,x));const cl=$('#xCl').value;return S.el.filter(e=>F.some(c=>c.id===e.classeId)&&(!cl||e.classeId===cl)).sort((a,b)=>nomEl(a).localeCompare(nomEl(b)))}
@@ -1246,7 +1272,7 @@ let ABS=null;
 async function chargerAbs(){if(!sb)return;const{data,error}=await sb.rpc('mes_absences');ABS=error?[]:(data||[]);if(S.view==='enfants')rEnf()}
 const fmt1=v=>v==null?'':String(Math.round(v*10)/10).replace('.',',');
 function rEnf(){const z=$('#enfListe');if(ABS===null){ABS=[];chargerAbs()}
-  const E=[...S.el].sort((a,b)=>nomEl(a).localeCompare(nomEl(b)));
+  const E=[...S.tous].sort((a,b)=>(a.depart?1:0)-(b.depart?1:0)||nomEl(a).localeCompare(nomEl(b)));
   if(!E.length){z.innerHTML='<div class="card"><p class="mut" style="margin:0">Aucun enfant n\u2019est encore relié à votre compte. Demandez à l\u2019école de le faire.</p></div>';return}
   z.innerHTML=E.map(e=>{const c=clById(e.classeId)||{};const b=bilan(e);const cd=S.conduite[e.id]?.c||{};const dec=S.resultats[e.id]?.decision;
     const last=[...COLS].reverse().find(([k])=>b.P[k]!=null);const lc=['P4','P3','P2','P1'].find(k=>cd[k]);
@@ -1255,7 +1281,7 @@ function rEnf(){const z=$('#enfListe');if(ABS===null){ABS=[];chargerAbs()}
     const P=S.pa.filter(p=>p.eleveId===e.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));const st=etat(e);const nx=prochaine(e);
     const ex=Object.entries(S.resultats[e.id]?.ex||{}).filter(([,r])=>r.ins);
     return`<div class="card" data-enf="${esc(e.id)}">
-    <div class="enf-h"><div><h3>${esc(nomEl(e))}</h3><span class="mut sm">${esc(c.nom||'')} · matricule ${esc(e.matricule)}${c.titulaire?` · titulaire : ${esc(c.titulaire)}`:''}</span></div><button class="acc" data-bul="${esc(e.id)}">Télécharger le bulletin</button></div>
+    <div class="enf-h"><div><h3>${esc(nomEl(e))}</h3><span class="mut sm">${esc(c.nom||e.depart?.classe||'')} · matricule ${esc(e.matricule)}${c.titulaire?` · titulaire : ${esc(c.titulaire)}`:''}</span>${e.depart?`<p class="dpI">A quitté l’école le ${esc(fdate(e.depart.date))}. Ses anciens résultats restent consultables.</p>`:''}</div><button class="acc" data-bul="${esc(e.id)}">Télécharger le bulletin</button></div>
     <div class="enf-k"><div><span class="mut sm">Dernier résultat${last?` (${esc(last[1])})`:''}</span><b>${last?esc(pc(b.P[last[0]])):'—'}</b><span class="sm">${last?esc(appr(b.P[last[0]])):'Pas encore de notes'}</span></div>
       <div><span class="mut sm">Conduite${lc?` (${lc})`:''}</span><b>${lc?esc(condTxt(cd[lc])):'—'}</b></div>
       <div><span class="mut sm">Absences · retards</span><b>${nA} · ${nR}</b><span class="sm">${SA.length} sanction${SA.length>1?'s':''}</span></div>
@@ -1269,10 +1295,10 @@ function rEnf(){const z=$('#enfListe');if(ABS===null){ABS=[];chargerAbs()}
     ${ex.length?`<div class="enf-sec"><h4>Examen national</h4><p style="margin:0">${ex.map(([x,r])=>`${esc(x)} : ${r.res==='R'?'<span class="tag t-ok">Réussi</span>':r.res==='E'?'<span class="tag t-bad">Échoué</span>':'inscrit, résultat pas encore connu'}${r.pts?` (${esc(r.pts)})`:''}`).join('<br>')}</p></div>`:''}
     <div class="enf-sec"><h4>Absences et retards</h4>${A.length?`<table class="stack"><thead><tr><th>Date</th><th>Statut</th></tr></thead><tbody>${A.slice(0,30).map(a=>`<tr><td>${esc(fdate(a.jour))}</td><td>${esc(ST_AP[a.statut]||a.statut)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:0">Aucune absence ni aucun retard enregistré.</p>'}</div>
     <div class="enf-sec"><h4>Sanctions</h4>${SA.length?`<table class="stack"><thead><tr><th>Date</th><th>Nature</th><th>Motif</th></tr></thead><tbody>${SA.map(d=>`<tr><td>${esc(fdate(d.date))}</td><td>${esc(d.nature)}</td><td>${esc(d.motif)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:0">Aucune sanction.</p>'}</div>
-    <div class="enf-sec"><h4>Paiements</h4><p class="sm" style="margin:0 0 8px">Payé : <b>${esc(money(st.p))}</b> sur ${esc(money(st.frais))} pour l'année${st.manque>0.001?` · <span style="color:var(--red)">en retard de ${esc(money(st.manque))}</span>`:''}${nx?` · prochaine tranche : ${esc(nx.nom)}, ${esc(money(nx.m))}`:''}</p>
+    <div class="enf-sec"><h4>Paiements</h4><p class="sm" style="margin:0 0 8px">Payé : <b>${esc(money(st.p))}</b> sur ${esc(money(st.frais))} ${e.depart?'dus au départ':"pour l'année"}${st.manque>0.001?` · <span style="color:var(--red)">en retard de ${esc(money(st.manque))}</span>`:''}${nx?` · prochaine tranche : ${esc(nx.nom)}, ${esc(money(nx.m))}`:''}</p>
       ${P.length?`<table class="stack"><thead><tr><th>Date</th><th>Objet</th><th class="n">Montant</th><th>Reçu</th></tr></thead><tbody>${P.map(p=>`<tr><td>${esc(fdate(p.date))}</td><td>${esc(p.tranche)}</td><td class="n">${esc(money(num(p.montant)))}</td><td><button class="lnk" data-rc="${esc(p.id)}">${esc(p.recu)}</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:0">Aucun paiement enregistré.</p>'}</div>
     </div>`}).join('')}
-$('#enfListe').addEventListener('click',ev=>{const b=ev.target.dataset.bul,r=ev.target.dataset.rc;if(b)bulletin(S.el.find(x=>x.id===b));if(r){const p=S.pa.find(x=>x.id===r);if(p)recu(p)}});
+$('#enfListe').addEventListener('click',ev=>{const b=ev.target.dataset.bul,r=ev.target.dataset.rc;if(b)bulletin(S.tous.find(x=>x.id===b));if(r){const p=S.pa.find(x=>x.id===r);if(p)recu(p)}});
 
 /* paramètres */
 const MODELE={ecole:'',ville:'',prov:'',annee:'2026-2027',devise:'USD',inscription:true,fraisInsc:20,
@@ -1332,9 +1358,9 @@ $('#cSave').onclick=async()=>{if(!db)return;const d=S.draft;d.classes=d.classes.
 
 /* sauvegarde */
 $('#bkExp').onclick=()=>{const strip=o=>{const{id,...r}=o;return[id,r]};
-  const all={format:'gestion-scolaire',version:1,exporte:new Date().toISOString(),config:S.cfg,eleves:Object.fromEntries(S.el.map(strip)),paiements:Object.fromEntries(S.pa.map(strip)),notes:S.no,conduite:S.conduite,resultats:S.resultats,discipline:S.discipline,personnel:S.personnel,clotures:{main:S.clot}};
+  const all={format:'gestion-scolaire',version:1,exporte:new Date().toISOString(),config:S.cfg,eleves:Object.fromEntries(S.tous.map(strip)),paiements:Object.fromEntries(S.pa.map(strip)),notes:S.no,conduite:S.conduite,resultats:S.resultats,discipline:S.discipline,personnel:S.personnel,clotures:{main:S.clot}};
   save(`Sauvegarde ${(S.cfg?.ecole||'ecole').replace(/[^\p{L}\p{N} _-]/gu,'')} ${today()}.json`,JSON.stringify(all),'application/json');
-  $('#bkMsg').textContent=`Export : ${S.el.length} élèves, ${S.pa.length} paiements, ${Object.keys(S.no).length} fiches de notes. Copiez ce fichier sur une clé USB gardée hors de l’école.`;
+  $('#bkMsg').textContent=`Export : ${S.tous.length} élèves, ${S.pa.length} paiements, ${Object.keys(S.no).length} fiches de notes. Copiez ce fichier sur une clé USB gardée hors de l’école.`;
   if(ROLE.role==='admin')db.doc('config/sauvegarde').set({le:new Date().toISOString(),par:qui()}).catch(e=>{$('#bkMsg').textContent+=' La date n’a pas pu être notée : '+e.message})};
 /* rappel de sauvegarde : au bout de 7 jours, pour l'administrateur */
 const BKJ=7,bkAge=()=>{const t=Date.parse(S.sauv?.le||'');return isNaN(t)?null:Math.max(0,Math.floor((Date.now()-t)/864e5))};
@@ -1376,7 +1402,7 @@ function alertes(){const A=[],t=today(),dow=new Date().getDay();
   else if(ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo_jours!==null&&ABO.abo_jours!==undefined&&ABO.abo_jours<=30){const n=ABO.abo_jours;A.push({c:n<=7?'r':'o',t:n<0?'Abonnement terminé':'Fin de l’abonnement',v:n<0?jrs(-n):n===0?'Aujourd’hui':jrs(n),s:n<0?`de dépassement, fermeture le ${fdate(ABO.abo_ferme)}`:`le ${fdate(ABO.abo_fin)}, à renouveler`,h:'mailto:'+CONTACT+'?subject=Renouvellement%20de%20l%27abonnement%20Elimu%20School',w:n<=7})}
   if(estDirection()){const n=dmL().filter(d=>d.statut==='attente').length;if(n)A.push({c:'r',t:'Demandes de la caisse',v:n,s:'à accepter ou refuser',h:'#minerval',w:1})}
   if(ROLE.role==='admin'&&S.el.length&&S.sauvLu){const a=bkAge();if(a===null||a>=BKJ)A.push({c:'r',t:'Sauvegarde à faire',v:a===null?'Jamais faite':`${a} jours`,s:a===null?'touchez pour la télécharger':'depuis la dernière',h:'#parametres',bk:1,w:1})}
-  if(VUES[ROLE.role]?.includes('minerval')){const R=S.el.filter(e=>etat(e).k==='retard');if(R.length)A.push({c:'r',t:'Paiements en retard',v:R.length,s:`élève${R.length>1?'s':''} à relancer`,h:'#minerval',w:1});
+  if(VUES[ROLE.role]?.includes('minerval')){const R=S.tous.filter(e=>etat(e).k==='retard');if(R.length)A.push({c:'r',t:'Paiements en retard',v:R.length,s:`élève${R.length>1?'s':''} à relancer`,h:'#minerval',w:1});
     const J=S.pa.filter(p=>p.date===t);A.push({c:'b',t:'Encaissé aujourd\u2019hui',v:money(J.reduce((a,p)=>a+num(p.montant),0)),s:`${J.length} reçu${J.length>1?'s':''}`,h:'#minerval'})}
   if(VUES[ROLE.role]?.includes('discipline')&&dow>0&&dow<6){const C=mesClasses();const sans=C.filter(c=>!S.discipline['a-'+c.id+'-'+t]&&S.el.some(e=>e.classeId===c.id));if(C.length)A.push(sans.length?{c:'o',t:'Appel pas encore fait',v:sans.length,s:`classe${sans.length>1?'s':''} : ${sans.slice(0,2).map(c=>c.nom).join(', ')}${sans.length>2?'…':''}`,h:'#discipline',w:1}:{c:'v',t:'Appel du jour',v:'Fait',s:'toutes les classes',h:'#discipline'})}
   if(VUES[ROLE.role]?.includes('inscriptions')){const N=S.el.filter(e=>(e.dateInscr||'').slice(0,7)===t.slice(0,7)).length;A.push({c:'b',t:'Inscriptions du mois',v:N,s:`sur ${S.el.length} élève${S.el.length>1?'s':''}`,h:'#inscriptions'})}
@@ -1385,7 +1411,7 @@ function alertes(){const A=[],t=today(),dow=new Date().getDay();
   {const n=AIDES.filter(a=>a.nouveau).length;if(n)A.unshift({c:'b',t:'Elimu School a répondu',v:n,s:n>1?'réponses à lire':'réponse à lire',h:'#aide',w:1})}
   if(!A.length)A.push({c:'v',t:'Aujourd\u2019hui',v:'Rien d\u2019urgent',s:'bonne journée !',h:'#'+((VUES[ROLE.role]||[]).find(v=>v!=='menu')||'menu')});
   return A}
-function statTuile(v){const E=S.el,pay=S.pa.reduce((a,p)=>a+num(p.montant),0),tot=E.reduce((a,e)=>a+etat(e).frais,0),pc_=tot?Math.min(100,Math.round(pay/tot*100)):0;const t=today();
+function statTuile(v){const E=S.el,pay=S.pa.reduce((a,p)=>a+num(p.montant),0),tot=S.tous.reduce((a,e)=>a+etat(e).frais,0),pc_=tot?Math.min(100,Math.round(pay/tot*100)):0;const t=today();
   switch(v){
     case'accueil':return{s:tot?`${pc_} % encaissé`:'',p:tot?pc_:null};
     case'inscriptions':return{s:`${E.length} élève${E.length>1?'s':''}`};
@@ -1417,11 +1443,12 @@ $('#mBell').onclick=()=>{$('#mAl').scrollIntoView({behavior:'smooth',block:'cent
 /* recherche rapide */
 let RES=[],RSel=-1;
 function chercher(){const q=$('#mQ').value.trim().toLowerCase();const z=$('#mRes');if(q.length<2){z.hidden=true;RES=[];return}
-  const E=S.el.filter(e=>(nomEl(e)+' '+e.matricule+' '+(e.numId||'')).toLowerCase().includes(q)).slice(0,6).map(e=>({t:'e',e,l:nomEl(e),s:`${clById(e.classeId)?.nom||''} · ${e.matricule}`}));
+  const E=[...S.el,...S.tous.filter(e=>e.depart)].filter(e=>(nomEl(e)+' '+e.matricule+' '+(e.numId||'')).toLowerCase().includes(q)).slice(0,6).map(e=>({t:'e',e,l:nomEl(e),s:`${e.depart?`Ancien élève, parti le ${fdate(e.depart.date)}`:clById(e.classeId)?.nom||''} · ${e.matricule}`}));
   const P=S.pa.filter(p=>String(p.recu||'').toLowerCase().includes(q)).slice(0,4).map(p=>({t:'p',p,l:`Reçu ${p.recu}`,s:`${elNom(p.eleveId)} · ${money(num(p.montant))} · ${fdate(p.date)}`}));
   RES=[...E,...P];RSel=-1;z.hidden=false;z.innerHTML=RES.length?RES.map((r,i)=>`<button type="button" data-i="${i}">${esc(r.l)}<small>${esc(r.s)}</small></button>`).join(''):'<p class="vide">Aucun élève ni reçu trouvé.</p>'}
 function ouvrir(r){$('#mRes').hidden=true;$('#mQ').value='';if(!r)return;
   if(r.t==='p'){recu(r.p);return}const e=r.e,V=VUES[ROLE.role]||[];
+  if(e.depart){if(V.includes('inscriptions')){location.hash='inscriptions';setTimeout(()=>{$('#qAn').value=e.nom;rIns();$('#anc').scrollIntoView({behavior:'smooth'})},80)}return}
   if(V.includes('minerval')){location.hash='minerval';setTimeout(()=>{$('#p_classe').value=e.classeId;rMin();$('#p_eleve').value=e.id;pAuto();$('#fPaie').scrollIntoView({behavior:'smooth'})},80)}
   else if(V.includes('bulletins')){location.hash='bulletins';setTimeout(()=>{const c=$('#bCl');c.value=e.classeId;c.dispatchEvent(new Event('change'));const b=$('#bEl');b.value=e.id;b.dispatchEvent(new Event('change'))},80)}
   else if(V.includes('inscriptions')){location.hash='inscriptions';setTimeout(()=>{$('#qEl').value=e.nom;rIns()},80)}
@@ -1435,7 +1462,7 @@ addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase(
 
 /* journal d'activité */
 let ACT=[];
-const elNom=id=>{const e=S.el.find(x=>x.id===id);return e?nomEl(e):'élève supprimé'};
+const elNom=id=>{const e=S.tous.find(x=>x.id===id);return e?nomEl(e):'élève supprimé'};
 const LAB={montant:'montant',tranche:'objet',date:'date',mode:'mode',par:'payé par',eleveId:'élève',classeId:'classe',nom:'nom',postnom:'postnom',prenom:'prénom',sexe:'sexe',naiss:'naissance',lieu:'lieu',parent:'parent',tel:'téléphone',adresse:'adresse',type:'type'};
 function diffTxt(av,ap,ks){const f=(k,v)=>k==='montant'?money(num(v)):k==='eleveId'?elNom(v):k==='classeId'?(clById(v)?.nom||v||'—'):(v===''||v==null?'—':v);
   return ks.filter(k=>String(av[k]??'')!==String(ap[k]??'')).map(k=>`${LAB[k]||k} : ${f(k,av[k])} → ${f(k,ap[k])}`).join(' ; ')||'aucun changement visible'}
@@ -1448,6 +1475,8 @@ function decrire(a){const av=a.avant||{},ap=a.apres||{},d=a.action==='delete'?av
   if(a.collection==='eleves'){const n=[d.nom,d.postnom,d.prenom].filter(Boolean).join(' ');
     if(a.action==='insert')return['Inscription',`${n} · ${clById(d.classeId)?.nom||''} · ${d.matricule||''}`];
     if(a.action==='delete')return['Suppression d’élève',`${n} · ${d.matricule||''}`];
+    if(ap.depart&&!av.depart)return['Départ d’un élève',`${n} · ${DEP[ap.depart.motif]||''} le ${fdate(ap.depart.date)}`];if(av.depart&&!ap.depart)return['Retour d’un élève',`${n} · ${clById(ap.classeId)?.nom||''}`];
+    if(JSON.stringify(av.absence||0)!==JSON.stringify(ap.absence||0))return[ap.absence?'Absence longue':'Fin d’absence',`${n}${ap.absence?` · ${ABSL[ap.absence.type]||''} du ${fdate(ap.absence.du)}${ap.absence.au?` au ${fdate(ap.absence.au)}`:''}`:''}`];
     return['Modification de fiche',`${n} · ${diffTxt(av,ap,['nom','postnom','prenom','sexe','naiss','lieu','classeId','parent','tel','adresse','type'])}`]}
   if(a.collection==='notes'){const ch=[];const A=av.n||{},B=ap.n||{};
     for(const c of new Set([...Object.keys(A),...Object.keys(B)]))for(const k of['P1','P2','E1','P3','P4','E2']){const x=A[c]?.[k]??'',y=B[c]?.[k]??'';if(String(x)!==String(y))ch.push(`${c} ${k} : ${x===''?'—':x} → ${y===''?'—':y}`)}
@@ -1474,7 +1503,7 @@ $('#aQui').addEventListener('change',rAct);$('#aType').addEventListener('change'
 let PERS=[];
 async function chargerPers(){const{data,error}=await sb.from('roles').select('*').order('email');
   if(error){$('#pListe').innerHTML=`<p class="mut">Liste indisponible (${esc(error.message)}). Le script de mise à jour des rôles a-t-il été exécuté ?</p>`;return}PERS=data||[];rPers()}
-function choixCell(p,role){if(role==='parent'){const E=[...S.el].sort((a,b)=>nomEl(a).localeCompare(nomEl(b)));return`<input type="search" class="enf-q" placeholder="Chercher un élève" aria-label="Chercher un élève" style="margin-bottom:6px"><div class="enf-ch">${E.map(e=>`<label class="chk" data-n="${esc((nomEl(e)+' '+e.matricule).toLowerCase())}"><input type="checkbox" value="${esc(e.id)}" ${(p.enfants||[]).includes(e.id)?'checked':''}> ${esc(nomEl(e))} <span class="mut sm">${esc(clById(e.classeId)?.nom||'')}</span></label>`).join('')||'<span class="mut sm">Aucun élève</span>'}</div>`}
+function choixCell(p,role){if(role==='parent'){const E=S.tous.filter(e=>!e.depart||(p.enfants||[]).includes(e.id)).sort((a,b)=>nomEl(a).localeCompare(nomEl(b)));return`<input type="search" class="enf-q" placeholder="Chercher un élève" aria-label="Chercher un élève" style="margin-bottom:6px"><div class="enf-ch">${E.map(e=>`<label class="chk" data-n="${esc((nomEl(e)+' '+e.matricule).toLowerCase())}"><input type="checkbox" value="${esc(e.id)}" ${(p.enfants||[]).includes(e.id)?'checked':''}> ${esc(nomEl(e))} <span class="mut sm">${esc(clById(e.classeId)?.nom||'')}</span></label>`).join('')||'<span class="mut sm">Aucun élève</span>'}</div>`}
   return`<div class="cls-ch">${classes().map(c=>`<label class="chk"><input type="checkbox" value="${esc(c.id)}" ${(p.classes||[]).includes(c.id)?'checked':''}> ${esc(c.nom)}</label>`).join('')||'<span class="mut sm">Aucune classe</span>'}</div>`}
 $('#pListe').addEventListener('change',ev=>{if(ev.target.dataset.f!=='role')return;const tr=ev.target.closest('tr');const p=PERS.find(x=>x.user_id===tr.dataset.u)||{};tr.querySelector('.ch-cell').innerHTML=choixCell(p,ev.target.value)});
 $('#pListe').addEventListener('input',ev=>{if(!ev.target.classList.contains('enf-q'))return;const q=ev.target.value.trim().toLowerCase();ev.target.closest('td').querySelectorAll('[data-n]').forEach(l=>l.hidden=!!q&&!l.dataset.n.includes(q))});
@@ -1556,7 +1585,7 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 /* ---------- nouvelle version disponible ----------
    Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
-const VERSION=3;
+const VERSION=4;
 (()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
   try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
   const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
@@ -1601,6 +1630,42 @@ function rAbo(){const b=$('#aboBar'),d=ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo
   if(d){const n=Math.max(0,Math.round((Date.parse(ABO.abo_ferme)-Date.parse(today()))/864e5));
     $('#aboTxt').textContent=`L’abonnement de votre école est terminé depuis le ${fdate(ABO.abo_fin)}. L’accès sera fermé le ${fdate(ABO.abo_ferme)}${n>0?` (dans ${jrs(n)})`:''}.`}
   if(S.view==='menu')render()}
+/* départ, absence longue et retour d'un élève : rien n'est effacé */
+let DP=null;
+async function dpRpc(n,a,demo){if(window.__DEMO){const{id,...d}=S.tous.find(x=>x.id===a.p_id);await db.doc('eleves/'+id).set(demo(d));return}
+  const{error}=await sb.rpc(n,a);if(error)throw new Error(error.code==='PGRST202'?'cette fonction n’est pas encore installée':/fetch|network/i.test(error.message)?'vérifiez votre connexion Internet':error.message);await db.recharger()}
+function dpOuvrir(id){DP=S.tous.find(x=>x.id===id);if(!DP)return;$('#fDp').reset();const a=DP.absence;$('#dpT').textContent=nomEl(DP);$('#dpS').textContent=[clById(DP.classeId)?.nom,'matricule '+DP.matricule].filter(Boolean).join(', ');
+  $('#dpC').hidden=!peutSortir();$('#dpC [value=abs]').checked=true;$('#dpAd').value=$('#dpDd').value=today();$('#dpDd').max=today();if(DP.dateInscr)$('#dpDd').min=DP.dateInscr;else $('#dpDd').removeAttribute('min');
+  if(a){$('#dpAt').value=a.type;$('#dpAd').value=a.du;$('#dpAu').value=a.au||''}$('#dpFin').hidden=!a;$('#dpE').textContent='';dpVoir();$('#dpDlg').showModal()}
+function dpVoir(){const dep=$('#dpC [value=dep]').checked;$('#dpA').hidden=dep;$('#dpD').hidden=!dep;$('#dpDeL').hidden=$('#dpDm').value!=='transfert';$('#dpFin').hidden=dep||!DP.absence;$('#dpAuL').textContent=$('#dpAt').value==='exclusion'?'Dernier jour':'Dernier jour (vide si inconnu)';
+  $('#dpOk').textContent=dep?'Enregistrer le départ':DP.absence?'Modifier l’absence':'Enregistrer l’absence';
+  if(!dep){$('#dpI').textContent='L’élève garde sa place dans la classe. À l’appel, il sera déjà marqué « Absent justifié » pendant cette période.';return}
+  let t='L’élève quitte la classe et passe dans « Anciens élèves ». Rien n’est effacé, et vous pourrez le réintégrer.';
+  if(voitCaisse()&&$('#dpDd').value){const s=etat({...DP,depart:{date:$('#dpDd').value}});t+=s.manque>0.001?` Il reste ${money(s.manque)} à payer pour les tranches d’avant son départ. Les suivantes ne seront plus réclamées.`:' Il ne doit rien à cette date. Les tranches suivantes ne seront plus réclamées.'}
+  $('#dpI').textContent=t}
+$('#fDp').addEventListener('input',()=>{$('#dpE').textContent='';dpVoir()});
+$$('[data-dpx]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+async function dpFaire(b,err,f,msg){b.disabled=true;err.textContent='';try{await f();b.closest('dialog').close();$('#fEleveMsg').textContent=msg;$('#anMsg').textContent=msg}catch(e){err.textContent='Pas enregistré : '+e.message}b.disabled=false}
+$('#fDp').addEventListener('submit',ev=>{ev.preventDefault();const e=DP,b=$('#dpOk'),m=$('#dpE');
+  if($('#dpC [value=dep]').checked){const date=$('#dpDd').value,motif=$('#dpDm').value,dest=motif==='transfert'?$('#dpDe').value.trim():'';if(!date){m.textContent='Écrivez la date du départ.';return}
+    if(date>today()){m.textContent='La date du départ ne peut pas être dans le futur.';return}
+    const c=clById(e.classeId);dpFaire(b,m,()=>dpRpc('sortir_eleve',{p_id:e.id,p_motif:motif,p_date:date,p_destination:dest||null},d=>{delete d.absence;return{...d,depart:{date,motif,...(dest?{destination:dest}:{}),classe:c?.nom,frais:num(c?.frais)}}}),`Départ enregistré : ${nomEl(e)} est maintenant dans « Anciens élèves ».`)}
+  else{const type=$('#dpAt').value,du=$('#dpAd').value,au=$('#dpAu').value;if(!du){m.textContent='Écrivez la date de début.';return}if(type==='exclusion'&&!au){m.textContent='Écrivez le dernier jour de l’exclusion.';return}if(au&&au<du){m.textContent='Le dernier jour est avant la date de début.';return}
+    dpFaire(b,m,()=>dpRpc('absence_eleve',{p_id:e.id,p_type:type,p_du:du,p_au:au||null},d=>({...d,absence:{type,du,...(au?{au}:{})}})),`Absence enregistrée pour ${nomEl(e)}.`)}APPEL.key=''});
+$('#dpFin').onclick=()=>{const e=DP;APPEL.key='';dpFaire($('#dpFin'),$('#dpE'),()=>dpRpc('absence_eleve',{p_id:e.id,p_type:null},d=>{delete d.absence;return d}),`${nomEl(e)} est revenu : son absence est terminée.`)};
+function rAnc(){const T=S.tous.filter(e=>e.depart),q=$('#qAn').value.trim().toLowerCase();$('#anc').hidden=!T.length;if(!T.length)return;$('#nbAn').textContent=`(${T.length})`;
+  const L=T.filter(e=>!q||(nomEl(e)+' '+e.matricule).toLowerCase().includes(q)).sort((a,b)=>String(b.depart.date).localeCompare(String(a.depart.date))),k=voitCaisse();
+  $('#listAn').innerHTML=L.length?`<table class="stack"><thead><tr><th>Élève</th><th>Dernière classe</th><th>Départ</th>${k?'<th class="n">Reste à payer</th>':''}<th></th></tr></thead><tbody>${L.map(e=>{const s=etat(e);return`<tr><td><b>${esc(nomEl(e))}</b> <span class="mut sm">${esc(e.matricule)}</span></td><td>${esc(e.depart.classe||clById(e.classeId)?.nom||'—')}</td><td>${esc(fdate(e.depart.date))}, ${esc((DEP[e.depart.motif]||DEP.autre).toLowerCase())}${e.depart.destination?` vers ${esc(e.depart.destination)}`:''}</td>${k?`<td class="n">${s.reste>0.001?`<b style="color:var(--red)">${esc(money(s.reste))}</b>`:'Rien'}</td>`:''}<td>${peutAbs()?`<button class="lnk" data-at="${esc(e.id)}">Attestation de sortie</button>`:''}${peutSortir()?`<button class="lnk" data-re="${esc(e.id)}">Réintégrer</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Aucun ancien élève pour cette recherche.</p>'}
+$('#qAn').addEventListener('input',rAnc);
+$('#listAn').addEventListener('click',ev=>{const{at,re}=ev.target.dataset;if(at)attestation(S.tous.find(x=>x.id===at));
+  if(re){DP=S.tous.find(x=>x.id===re);$('#reT').textContent='Réintégrer '+nomEl(DP);$('#reE').textContent='';$('#reC').innerHTML=classes().map(c=>`<option value="${esc(c.id)}"${c.id===DP.classeId?' selected':''}>${esc(c.nom)}</option>`).join('');$('#reDlg').showModal()}});
+$('#fRe').addEventListener('submit',ev=>{ev.preventDefault();const e=DP,c=$('#reC').value;dpFaire(ev.target.querySelector('.pri'),$('#reE'),()=>dpRpc('reintegrer_eleve',{p_id:e.id,p_classe:c},d=>{delete d.depart;return{...d,classeId:c}}),`${nomEl(e)} est de nouveau inscrit en ${clById(c)?.nom||''}.`)});
+function attestation(e){if(!e?.depart)return;const g=S.cfg||{},f=e.sexe==='F',l=(a,b)=>`<tr><th class="l">${a}</th><td class="l">${esc(b||'……………')}</td></tr>`;
+  fichier('Attestation de sortie '+nomEl(e),`${enTete()}<h2 style="text-align:center;margin:26px 0">ATTESTATION DE SORTIE</h2>
+  <p>Je soussigné(e), <b>${esc(g.chef||'………………………')}</b>, chef d’établissement de <b>${esc(g.ecole||'')}</b>, atteste que ${f?'l’élève ci-dessous a été inscrite et a quitté':'l’élève ci-dessous a été inscrit et a quitté'} l’école à la date indiquée.</p>
+  <table>${l('Élève',nomEl(e))}${l('Sexe',f?'Féminin':'Masculin')}${l('Né(e) à, le',[e.lieu,e.naiss?fdate(e.naiss):''].filter(Boolean).join(', '))}${l('Matricule',e.matricule)}${l('N° d’identification',e.numId)}${l('Dernière classe',e.depart.classe||clById(e.classeId)?.nom)}${l('Inscrit(e) le',e.dateInscr?fdate(e.dateInscr):'')}${l('Date de sortie',fdate(e.depart.date))}${e.depart.destination?l('Nouvelle école',e.depart.destination):''}</table>
+  <p style="margin-top:20px">Observations : ……………………………………………………………………………………………………</p>
+  <p style="text-align:right;margin:26px 0 0">Fait à ${esc(g.ville||'……………')}, le ${esc(fdate(today()))}</p><p style="text-align:right;margin:6px 0 0"><b>Le chef d’établissement</b><br>Signature et sceau</p>`)}
 /* besoin d'aide : demandes du personnel à Elimu School */
 const AI_S={connexion:'Connexion et comptes',eleves:'Élèves et inscriptions',paiements:'Paiements et reçus',notes:'Notes et bulletins',abonnement:'Abonnement',autre:'Autre'},AI_E={envoyee:'Envoyée',en_cours:'En cours',resolue:'Résolue'};
 const aiDate=d=>new Date(d).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kinshasa'}),aiVues=new Set();
@@ -1663,7 +1728,7 @@ async function demarrer(session){
   db.doc('config/sauvegarde').onSnapshot(s=>{S.sauv=s.exists?s.data():null;S.sauvLu=1;rBk();if(S.view==='menu')render()});
   db.doc('config/fond').onSnapshot(s=>{S.fond=s.exists?(s.data().image||''):'';if(!FOND_NEUF)fondPrev(S.fond);$('#c_fondX').hidden=!S.fond});
   db.doc('config/main').onSnapshot(s=>{S.cfg=s.exists?s.data():null;S.rd.c=1;if(S.view==='parametres'&&!S.dirty)S.draft=null;done()},err);
-  db.collection('eleves').onSnapshot(q=>{S.el=q.docs.map(d=>({...d.data(),id:d.id}));S.rd.e=1;done()},err);
+  db.collection('eleves').onSnapshot(q=>{S.tous=q.docs.map(d=>({...d.data(),id:d.id}));S.el=S.tous.filter(e=>!e.depart);S.rd.e=1;done()},err);
   db.collection('paiements').onSnapshot(q=>{S.pa=q.docs.map(d=>({...d.data(),id:d.id}));S.rd.p=1;done()},err);
   db.collection('notes').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.no=o;S.rd.n=1;done()},err);
   ['conduite','resultats','discipline','personnel','demandes'].forEach(c=>db.collection(c).onSnapshot(q=>{S[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));render()},err));
@@ -2032,6 +2097,12 @@ html body #fLogin a.lgA{display:inline-block!important;white-space:nowrap;color:
 #mAideP:not([hidden]){position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#FFB81C;border:2px solid #0F2F66}}
 @media(min-width:901px) and (max-height:860px){html body .side{padding-top:12px;padding-bottom:12px;gap:8px}html body #nav{gap:1px}html body #nav a,html body.rail #nav a{min-height:0;height:clamp(33px,5.2vh,44px);padding-top:0;padding-bottom:0}html body .side .foot{margin-top:8px;padding-top:8px;gap:1px}html body .side .foot button,html body .side .foot a{min-height:28px;padding-top:2px;padding-bottom:2px}}
 @media(max-width:900px){.aiG{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== départ et absence ===== */
+@media(min-width:701px){#listEl td:first-child,#listAn td .mut{white-space:nowrap}}
+#dpDlg,#reDlg{margin:auto;border:0;border-radius:16px;padding:24px;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 40px);background:light-dark(#fff,#102C5C);color:light-dark(#0F2F66,#fff)}#dpDlg::backdrop,#reDlg::backdrop{background:rgb(6 18 44/.72)}#dpDlg h3,#reDlg h3{margin:0;font-size:21px}#dpDlg .mut,#reDlg .mut{margin:4px 0 16px}
+.dpC{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.dpC[hidden]{display:none}html body .dpC label{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid #7E97C2;border-radius:12px;font-weight:700;font-size:16px;cursor:pointer;text-align:center}.dpC input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.dpC label:has(:checked){background:#1D5FD1;border-color:#1D5FD1;color:#fff}.dpC label:has(:focus-visible){outline:3px solid light-dark(#1D5FD1,#fff);outline-offset:2px}
+.dpG{display:grid;gap:14px}.dpG[hidden],.dpG [hidden]{display:none}.dpI{margin:16px 0 0;font-size:15px;line-height:1.5;color:light-dark(#41587F,#C6D6F0)}.dpE{margin:10px 0 0;font-size:15px;font-weight:600;color:light-dark(#96201A,#FFB4AD)}.dpE:empty{display:none}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
