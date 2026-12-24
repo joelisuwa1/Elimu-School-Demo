@@ -157,7 +157,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
 
 <div class="app">
 <aside class="side">
-  <div class="brand"><img id="hLogo" alt="Logo de l'établissement" hidden><div class="bt"><h1 id="hNom">Gestion scolaire</h1><div class="sub" id="hSub">Chargement des données…</div><button type="button" id="roB" data-role-fiche hidden></button></div></div>
+  <div class="brand"><img id="hLogo" alt="Logo de l'établissement" hidden><div class="bt"><h1 id="hNom">Gestion scolaire</h1><div class="sub" id="hSub">Chargement des données…</div><button type="button" id="siB" class="siB" hidden></button><button type="button" id="roB" data-role-fiche hidden></button></div></div>
   <a id="mAide" href="#aide" aria-label="Besoin d’aide" title="Besoin d’aide" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/></svg><i id="mAideP" hidden></i></a>
   <button type="button" id="mOut" aria-label="Se déconnecter" title="Se déconnecter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg></button>
   <nav id="nav" aria-label="Menu principal">
@@ -201,7 +201,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
   <div class="hm">
     <div class="hm-hd">
       <div class="hm-av" id="mAv" aria-hidden="true">M</div>
-      <div class="hm-t"><span id="mBonjour">Bienvenue</span><h2 id="mTitre">Que voulez-vous faire ?</h2><button type="button" id="mRole" data-role-fiche hidden></button></div>
+      <div class="hm-t"><span id="mBonjour">Bienvenue</span><h2 id="mTitre">Que voulez-vous faire ?</h2><button type="button" id="mSite" class="siB" hidden></button><button type="button" id="mRole" data-role-fiche hidden></button></div>
       <button type="button" class="hm-bell" id="mBell" aria-label="Voir les alertes du jour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="mDot" hidden></span></button>
     </div>
     <div class="hm-sr" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="mQ" type="search" placeholder="Chercher un élève, un reçu…" autocomplete="off" aria-label="Chercher un élève ou un reçu" aria-controls="mRes"><kbd>Ctrl K</kbd>
@@ -745,6 +745,7 @@ td.n{white-space:nowrap}
   <p class="sm" id="lgMsg" style="color:#ff9c8f;margin:8px 0 0;min-height:1em;text-align:center"></p>
   <p class="mut sm" style="text-align:center;margin:4px 0 0">Mot de passe oublié ? Adressez-vous à l'administration de l'école.<br>Un problème pour vous connecter ? <a class="lgA" href="mailto:contact@elimu-school.com?subject=Besoin%20d%27aide%20pour%20se%20connecter">contact@elimu-school.com</a></p>
 <p class="lgF"><button type="button" data-film>Découvrir Elimu School en vidéo</button></p><p class="lgD">Votre école n’est pas encore cliente ?<br><a href="mailto:contact@elimu-school.com?subject=Demande%20de%20d%C3%A9monstration%20Elimu%20School">Demander une démonstration</a></p></form></div>
+<div class="ov" id="ovSite" role="dialog" aria-modal="true" aria-labelledby="siT" hidden><div class="card"><p id="siG"></p><h2 id="siT" tabindex="-1"></h2><div id="siL"></div><div class="acts"><button type="button" id="siX">Annuler</button><button type="button" class="lnk" id="siO">Se déconnecter</button></div></div></div>
 <div class="ov" id="ovAucun" hidden><div class="card"><img src="marque/elimu-logo-couleur.svg" alt="Elimu School" width="140" height="36" style="display:block;height:36px;width:auto;margin-bottom:18px"><h2>Compte en attente</h2><p>Votre compte existe mais n'a pas encore de rôle. Demandez au responsable de l'école de vous en attribuer un (menu Personnel), puis reconnectez-vous.</p><div class="acts"><button class="pri" id="aucunOut">Retour à la connexion</button></div></div></div>
 <div class="ov" id="ovSetup" hidden><form class="card" id="fSetup">
   <h2>Première configuration</h2>
@@ -927,6 +928,8 @@ let COM=[],PERS=[],ENF=null,ENFV=false;const vueParent=()=>ENFV||ROLE.role==='pa
 const ENFK=['tous','el','pa','no','conduite','resultats','discipline','clot'];
 function avecEnf(f){if(!ENF)return f();const g={};ENFK.forEach(k=>{g[k]=S[k];S[k]=ENF[k]});ENFV=true;try{return f()}finally{ENFV=false;ENFK.forEach(k=>S[k]=g[k])}}
 let ECOLE=null,SUPER=false;
+/* groupe scolaire : sites où la personne travaille. SITE est envoyé à la base à chaque demande (docs/groupes-sites.sql) */
+let SITES=[],SITE=null;const multi=()=>SITES.length>1;
 function attente(t,m){const o=$('#ovAucun');o.querySelector('h2').textContent=t;o.querySelector('p').textContent=m;o.hidden=false}
 const VUES={admin:['menu','accueil','inscriptions','minerval','bulletins','discipline','examens','rapports','activite','personnel','parametres'],
   directeur:['menu','accueil','inscriptions','minerval','bulletins','discipline','examens','rapports','activite','personnel'],
@@ -1646,7 +1649,7 @@ function makeDb(){
     {const r=(p.new&&p.new.collection)?p.new:(p.old||{});if(ECOLE&&r.ecole_id&&r.ecole_id!==ECOLE)return}
     if(p.eventType==='DELETE'){const r=p.old||{};if(r.collection){cache[r.collection]?.delete(r.id);emit(r.collection)}else load().catch(()=>{})}
     else{const r=p.new;(cache[r.collection]??=new Map).set(r.id,r.data);emit(r.collection);if(r.collection==='clotures'&&ROLE.role==='parent')load().catch(()=>{})}
-  }).subscribe(st=>{const was=live;live=st==='SUBSCRIBED';if(live&&!was&&ready)load().catch(()=>{})});
+  }).subscribe(st=>{const was=live;live=st==='SUBSCRIBED'&&(!multi()||!!SITES.find(x=>x.id===SITE)?.defaut);if(live&&!was&&ready)load().catch(()=>{})});
   setInterval(()=>{if(!live&&document.visibilityState==='visible')load().catch(()=>{})},60000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load().catch(()=>{})});
   const split=p=>{const k=p.indexOf('/');return{c:p.slice(0,k),id:p.slice(k+1)}};
@@ -1681,7 +1684,7 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 /* ---------- nouvelle version disponible ----------
    Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
-const VERSION=9;
+const VERSION=10;
 (()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
   try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
   const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
@@ -1789,7 +1792,7 @@ function ficheRole(prem){const R=mesR().filter(x=>FICHES[x]);if(!R.length||$('#r
   $('#roE').textContent=ROLE.role==='admin'?'Vous pouvez changer les rôles de chaque personne dans le menu Personnel.':`Ce n${multi?'e sont pas vos rôles':'’est pas votre rôle'} ? Parlez-en à l’administrateur de votre école.`;
   $('#roOk').textContent=prem?'J’ai compris':'Fermer';$('#roGo').href=f0.go[0];$('#roGo').textContent=f0.go[1];$('#roGo').hidden='#'+S.view===f0.go[0];$('#roDlg').showModal()}
 /* s'ouvre seule une fois par appareil, puis seulement si le rôle, les classes ou les enfants changent */
-function ficheAuto(){if(aR('parent')&&ROLE.role!=='parent'&&!ENF){setTimeout(()=>{if(ENF)ficheAuto()},1500);return}if(window.__DEMO||SUPER||!FICHES[ROLE.role]||document.querySelector('dialog[open]')||!$('#dlg').hidden)return;const k='elimu_role_'+MOI;try{if(localStorage.getItem(k)===roSig())return;localStorage.setItem(k,roSig())}catch{return}ficheRole(true)}
+function ficheAuto(){if(aR('parent')&&ROLE.role!=='parent'&&!ENF){setTimeout(()=>{if(ENF)ficheAuto()},1500);return}if(window.__DEMO||SUPER||!FICHES[ROLE.role]||document.querySelector('dialog[open]')||!$('#dlg').hidden)return;const k='elimu_role_'+MOI+(multi()?'_'+SITE:'');try{if(localStorage.getItem(k)===roSig())return;localStorage.setItem(k,roSig())}catch{return}ficheRole(true)}
 $$('[data-role-fiche]').forEach(b=>b.onclick=()=>ficheRole(false));
 $('#roOk').onclick=()=>$('#roDlg').close();$('#roGo').onclick=()=>$('#roDlg').close();
 /* résultats : avancement de la saisie, classement et palmarès, pour la direction */
@@ -1893,8 +1896,20 @@ $('#anL').addEventListener('click',async ev=>{const w=ev.target.dataset.anw,x=ev
   if(w){const t=`*${a.titre}*\n\n${a.message}\n\n${S.cfg?.ecole||''}`;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const z=document.createElement('textarea');z.value=t;z.style.cssText='position:fixed;opacity:0';document.body.append(z);z.select();try{ok=document.execCommand('copy')}catch{}z.remove()}
     ev.target.textContent=ok?'Copié. Collez-le dans WhatsApp':'Copie impossible : sélectionnez le texte';setTimeout(()=>{if(ev.target.isConnected)ev.target.textContent='Copier pour WhatsApp'},4000);return}
   if(!await ask(`Retirer « ${a.titre} » ? Plus personne ne le verra dans l’application. L’envoi reste noté dans l’activité.`))return;const{error}=await sb.rpc('annonce_retirer',{p_id:a.id});if(error)banner('Pas retiré : '+anErr(error));chargerAn()});
+/* plusieurs sites : on choisit à l'ouverture, et chaque onglet garde le sien. Changer de site recharge la page : rien ne se mélange. */
+const SK='elimu_site';
+async function choisirSite(){if(window.__DEMO)return;SITE=null;SITES=[];const{data,error}=await sb.rpc('mes_sites');if(error)return;SITES=Array.isArray(data)?data:[];if(!multi())return;
+  let v=null;try{v=sessionStorage.getItem(SK)}catch{}
+  SITE=SITES.some(x=>x.id===v&&x.ouvert)?v:await ovSite(false);try{sessionStorage.setItem(SK,SITE)}catch{}
+  const n=SITES.find(x=>x.id===SITE)?.nom||'';['#siB','#mSite'].forEach(q=>{$(q).hidden=false;$(q).textContent=n;$(q).setAttribute('aria-label','Site : '+n+'. Changer de site')})}
+function ovSite(retour){return new Promise(ok=>{const o=$('#ovSite'),g=SITES.find(x=>x.groupe)?.groupe||'';$('#siG').textContent=g;$('#siT').textContent=retour?'Changer de site':'Où travaillez‑vous ?';$('#siX').hidden=!retour;
+  $('#siL').innerHTML=SITES.map(x=>`<button type="button" data-si="${esc(x.id)}"${x.ouvert?'':' disabled'}${retour&&x.id===SITE?' aria-current="true"':''}><b>${esc(x.nom)}</b><span>${esc(x.ouvert?nomRoles(x.roles):'Fermé pour le moment')}${retour&&x.id===SITE?', site ouvert':''}</span></button>`).join('')+(SITES.some(x=>x.ouvert)?'':'<p>Tous vos sites sont fermés pour le moment. Écrivez à <a href="mailto:contact@elimu-school.com">contact@elimu-school.com</a>.</p>');
+  o.hidden=false;const fin=v=>{o.hidden=true;$('#siL').onclick=$('#siX').onclick=null;ok(v)};$('#siL').onclick=ev=>{const b=ev.target.closest('[data-si]');if(b)fin(b.dataset.si)};$('#siX').onclick=()=>fin(null);$('#siO').hidden=retour;($('#siL [aria-current]')||$('#siT')).focus()})}
+$('#siO').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$$('#siB,#mSite').forEach(b=>b.onclick=async()=>{const v=await ovSite(true);if(!v||v===SITE)return;try{sessionStorage.setItem(SK,v)}catch{}document.querySelector('.app').style.visibility='hidden';location.reload()});
 async function demarrer(session){
   $('#ovLogin').hidden=true;$('#who').textContent=session.user.email;$('#logout').hidden=false;MOI=session.user.id;
+  await choisirSite();
   const{data:r,error:re}=await sb.from('roles').select('*').eq('user_id',MOI).maybeSingle();
   if(re)ROLE={role:'admin',classes:[],sansRoles:true};else ROLE=r||{role:'aucun',classes:[]};
   /* avant le script plusieurs-roles.sql, un compte n'a qu'un rôle */
@@ -1949,7 +1964,7 @@ $('#fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const m=$(
 $('#logout').onclick=$('#aucunOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 (async()=>{
   if(!CFG.url||!CFG.cle||!window.supabase){setup();return}
-  try{sb=supabase.createClient(CFG.url,CFG.cle);const appel=sb.rpc.bind(sb);sb.rpc=(n,a)=>Promise.resolve(appel(n,a)).then(r=>{if(r?.error&&!['signaler_erreur','noter_connexion','mes_communiques','mes_annonces','mes_aides','lire_aide'].includes(n))signaler('fonction',{code:r.error.code,message:n+' : '+r.error.message});return r})}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
+  try{sb=supabase.createClient(CFG.url,CFG.cle,{global:{fetch:(u,o={})=>{if(SITE&&String(u?.url||u).includes('/rest/v1/')){const h=new Headers(o.headers);h.set('x-elimu-site',SITE);o={...o,headers:h}}return fetch(u,o)}}});const appel=sb.rpc.bind(sb);sb.rpc=(n,a)=>Promise.resolve(appel(n,a)).then(r=>{if(r?.error&&!['signaler_erreur','noter_connexion','mes_sites','mes_communiques','mes_annonces','mes_aides','lire_aide'].includes(n))signaler('fonction',{code:r.error.code,message:n+' : '+r.error.message});return r})}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
   const{data:{session}}=await sb.auth.getSession();
   if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();try{const f=JSON.parse(sessionStorage.getItem('elimu_ferme')||'null');if(f){sessionStorage.removeItem('elimu_ferme');const[t,m]=msgFerme(f[0],f[1]||'suspendue',f[2]);$('#lgMsg').textContent=t+'. '+m}if(sessionStorage.getItem('elimu_veille')){sessionStorage.removeItem('elimu_veille');$('#lgMsg').textContent='Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous.'}}catch{}return}
   demarrer(session);
@@ -2331,6 +2346,12 @@ html body .roL{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;al
 .anX{display:flex;flex-wrap:wrap;gap:0 22px;padding:8px 16px;border-radius:12px;background:light-dark(#EEF4FE,#0B2452)}.anX[hidden]{display:none}#anN{margin:0}#anN:empty{display:none}#fAn .acts{margin:0;align-items:center}#anE{color:light-dark(#96201A,#FFB4AE);font-weight:600}
 .an{padding:16px 0;border-top:1px solid light-dark(#C6D6F0,#2B4A80)}.an:first-child{border-top:0;padding-top:6px}.an.off{opacity:.65}.anH{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 18px}.anH h4{margin:0;font-size:18px}.an p{margin:2px 0 0}.an .anM{margin:10px 0 0;white-space:pre-line;overflow-wrap:anywhere;line-height:1.55;max-width:75ch}.an .acts{margin:12px 0 0;align-items:center}
 @media(min-width:901px) and (max-height:700px){html body #nav a,html body.rail #nav a{height:clamp(27px,4.25vh,44px)}}
+
+/* ===== plusieurs sites ===== */
+html body .siB{display:inline-flex;align-items:center;gap:9px;width:auto;max-width:100%;margin:8px 8px 0 0;padding:4px 14px;min-height:32px;border:0;border-radius:999px;background:#FFB81C;box-shadow:none;color:#0F2F66;font:700 14px/1.25 "Plus Jakarta Sans",system-ui,sans-serif;text-align:left;cursor:pointer;position:relative}html body .siB::before{content:"";position:absolute;inset:-6px -4px}.siB::after{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}html body .siB[hidden]{display:none}
+@media(max-width:900px){html body #mSite{display:none}}
+#ovSite{z-index:9000;background:#0F2F66}#siT:focus{outline:0}#ovSite .card{max-width:520px}#siG{margin:0;font-weight:600;color:light-dark(#41587F,#DCE8FB)}#siG:empty{display:none}#ovSite h2{margin:2px 0 18px}#siL{display:grid;gap:10px}
+html body #siL button{display:block;width:100%;min-height:64px;padding:12px 18px;border:1.5px solid light-dark(#7E97C2,#5B78AE);border-radius:12px;background:light-dark(#fff,#0B2452);color:light-dark(#0F2F66,#fff);text-align:left;font-weight:400}html body #siL button:hover:not(:disabled){border-color:#1D5FD1;background:light-dark(#EEF4FE,#1B438C)}html body #siL button[aria-current]{border:2px solid #1D5FD1;background:light-dark(#DCE8FB,#1B438C)}#siL b{display:block;font-size:18px;line-height:1.3}#siL span{font-size:14.5px;color:light-dark(#41587F,#DCE8FB)}html body #siL button:disabled{opacity:.6;cursor:not-allowed}#ovSite .acts{margin:18px 0 0;align-items:center}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
