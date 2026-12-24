@@ -1372,7 +1372,8 @@ const TUI={aide:['Besoin d’aide','Écrire à Elimu School'],ecoles:['Écoles',
 const ICQ={pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',ins:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>',app:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',not:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 function initiales(){const n=String(ROLE.nom||ROLE.email||'').split('@')[0].replace(/[._-]+/g,' ').trim().split(/\s+/);return((n[0]||'M')[0]+(n[1]?.[0]||'')).toUpperCase()}
 function alertes(){const A=[],t=today(),dow=new Date().getDay();
-  if(ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo_jours!==null&&ABO.abo_jours!==undefined&&ABO.abo_jours<=30){const n=ABO.abo_jours;A.push({c:n<=7?'r':'o',t:n<0?'Abonnement terminé':'Fin de l’abonnement',v:n<0?jrs(-n):n===0?'Aujourd’hui':jrs(n),s:n<0?`de dépassement, fermeture le ${fdate(ABO.abo_ferme)}`:`le ${fdate(ABO.abo_fin)}, à renouveler`,h:'mailto:'+CONTACT+'?subject=Renouvellement%20de%20l%27abonnement%20Elimu%20School',w:n<=7})}
+  if(enEssai()){const n=ABO.abo_jours;A.push({c:n<=7?'r':'b',t:'Période d’essai',v:n<=0?'Dernier jour':jrs(n),s:n<=0?'abonnez-vous pour continuer':`${n>1?'restants':'restant'}, jusqu’au ${fdate(ABO.abo_fin)}`,h:ABOMAIL,w:n<=7})}
+  else if(ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo_jours!==null&&ABO.abo_jours!==undefined&&ABO.abo_jours<=30){const n=ABO.abo_jours;A.push({c:n<=7?'r':'o',t:n<0?'Abonnement terminé':'Fin de l’abonnement',v:n<0?jrs(-n):n===0?'Aujourd’hui':jrs(n),s:n<0?`de dépassement, fermeture le ${fdate(ABO.abo_ferme)}`:`le ${fdate(ABO.abo_fin)}, à renouveler`,h:'mailto:'+CONTACT+'?subject=Renouvellement%20de%20l%27abonnement%20Elimu%20School',w:n<=7})}
   if(estDirection()){const n=dmL().filter(d=>d.statut==='attente').length;if(n)A.push({c:'r',t:'Demandes de la caisse',v:n,s:'à accepter ou refuser',h:'#minerval',w:1})}
   if(ROLE.role==='admin'&&S.el.length&&S.sauvLu){const a=bkAge();if(a===null||a>=BKJ)A.push({c:'r',t:'Sauvegarde à faire',v:a===null?'Jamais faite':`${a} jours`,s:a===null?'touchez pour la télécharger':'depuis la dernière',h:'#parametres',bk:1,w:1})}
   if(VUES[ROLE.role]?.includes('minerval')){const R=S.el.filter(e=>etat(e).k==='retard');if(R.length)A.push({c:'r',t:'Paiements en retard',v:R.length,s:`élève${R.length>1?'s':''} à relancer`,h:'#minerval',w:1});
@@ -1576,15 +1577,18 @@ const VERSION=3;
   setTimeout(verifier,4000);setInterval(verifier,6e5);setInterval(voir,60000);document.addEventListener('visibilitychange',verifier)})();
 /* ---------- abonnement de l'école ---------- */
 let ABO=null;const CONTACT='contact@elimu-school.com';
+const ABOMAIL='mailto:'+CONTACT+'?subject=Abonnement%20Elimu%20School',enEssai=()=>ROLE.role==='admin'&&!SUPER&&!!ABO?.abo_essai&&ABO.abo_etat==='ok'&&ABO.abo_jours!=null;
 const jrs=n=>`${n} jour${n>1?'s':''}`;
-const msgFerme=(role,etat)=>role==='admin'
+const msgFerme=(role,etat,essai)=>role==='admin'&&essai&&etat==='termine'
+  ?['Période d’essai terminée','Pour continuer avec Elimu School, abonnez-vous en écrivant à '+CONTACT+'. Vos données sont conservées : vous retrouverez tout.']
+  :role==='admin'
   ?[etat==='suspendue'?'Accès suspendu':'Abonnement terminé',(etat==='suspendue'?'L’accès de votre école à Elimu School est suspendu. Contactez-nous pour le rétablir : ':'L’abonnement de votre école est terminé. Contactez Elimu School pour le renouveler : ')+CONTACT+'. Vos données sont conservées.']
   :['Service indisponible','Le service est momentanément indisponible pour votre école. Adressez-vous à l’administration de l’école.'];
 async function contexte(){const{data,error}=await sb.rpc('mon_contexte');if(error)return null;return(Array.isArray(data)?data[0]:data)||null}
 /* une fois par minute : si l'école vient d'être fermée, on efface l'écran et on déconnecte */
 function surveiller(){if(window.__DEMO||SUPER||!ECOLE)return;let der=Date.now(),enc=false;
   const voir=async()=>{if(document.hidden||enc||Date.now()-der<(window.__ABO_MS||60000)-500)return;enc=true;der=Date.now();
-    try{const c=await contexte();if(c&&c.ecole_id&&!c.ecole_active){try{sessionStorage.setItem('elimu_ferme',JSON.stringify([ROLE.role,c.abo_etat]))}catch{}document.querySelector('.app').style.visibility='hidden';await quitter();return}
+    try{const c=await contexte();if(c&&c.ecole_id&&!c.ecole_active){try{sessionStorage.setItem('elimu_ferme',JSON.stringify([ROLE.role,c.abo_etat,!!c.abo_essai]))}catch{}document.querySelector('.app').style.visibility='hidden';await quitter();return}
       if(c){ABO=c;rAbo()}}catch{}enc=false};
   setInterval(voir,window.__ABO_MS||60000);document.addEventListener('visibilitychange',voir)}
 async function quitter(){try{localStorage.removeItem(VK)}catch{}
@@ -1592,7 +1596,8 @@ async function quitter(){try{localStorage.removeItem(VK)}catch{}
   try{Object.keys(localStorage).filter(k=>/^sb-.+-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}
   location.reload()}
 /* avertissement permanent pendant le délai, pour l'administrateur de l'école */
-function rAbo(){const b=$('#aboBar'),d=ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo_etat==='delai';b.hidden=!d;
+function rAbo(){const b=$('#aboBar'),d=ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo_etat==='delai',es=enEssai()&&ABO.abo_jours<=7;b.hidden=!d&&!es;const li=b.querySelector('a');li.textContent=es?'S’abonner':'Renouveler';
+  if(es){li.href=ABOMAIL;const n=ABO.abo_jours;$('#aboTxt').textContent=`Votre période d’essai se termine ${n===0?'aujourd’hui':n===1?'demain':`le ${fdate(ABO.abo_fin)} (dans ${jrs(n)})`}. Sans abonnement, l’application se fermera ${n===0?'demain':'le '+fdate(ABO.abo_ferme)}.`}
   if(d){const n=Math.max(0,Math.round((Date.parse(ABO.abo_ferme)-Date.parse(today()))/864e5));
     $('#aboTxt').textContent=`L’abonnement de votre école est terminé depuis le ${fdate(ABO.abo_fin)}. L’accès sera fermé le ${fdate(ABO.abo_ferme)}${n>0?` (dans ${jrs(n)})`:''}.`}
   if(S.view==='menu')render()}
@@ -1642,7 +1647,7 @@ async function demarrer(session){
   ECOLE=ROLE.ecole_id||null;SUPER=false;
   try{const c=await contexte();
     if(c){ABO=c;SUPER=!!c.super;ECOLE=c.ecole_id||null;
-      if(c.ecole_id&&!c.ecole_active&&!SUPER){clearTimeout(t0);attente(...msgFerme(c.role,c.abo_etat||'suspendue'));return}
+      if(c.ecole_id&&!c.ecole_active&&!SUPER){clearTimeout(t0);attente(...msgFerme(c.role,c.abo_etat||'suspendue',c.abo_essai));return}
       if(!c.ecole_id&&!re)ROLE.role='aucun';
       /* compte principal sans école, ou dont l'école est fermée : son espace est Elimu Admin */
       if(SUPER&&(!c.ecole_id||!c.ecole_active)){location.replace('/admin');return}}}catch{}
@@ -1691,7 +1696,7 @@ $('#logout').onclick=$('#aucunOut').onclick=async()=>{await sb.auth.signOut();lo
   if(!CFG.url||!CFG.cle||!window.supabase){setup();return}
   try{sb=supabase.createClient(CFG.url,CFG.cle);const appel=sb.rpc.bind(sb);sb.rpc=(n,a)=>Promise.resolve(appel(n,a)).then(r=>{if(r?.error&&!['signaler_erreur','noter_connexion','mes_communiques','mes_aides','lire_aide'].includes(n))signaler('fonction',{code:r.error.code,message:n+' : '+r.error.message});return r})}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
   const{data:{session}}=await sb.auth.getSession();
-  if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();try{const f=JSON.parse(sessionStorage.getItem('elimu_ferme')||'null');if(f){sessionStorage.removeItem('elimu_ferme');const[t,m]=msgFerme(f[0],f[1]||'suspendue');$('#lgMsg').textContent=t+'. '+m}if(sessionStorage.getItem('elimu_veille')){sessionStorage.removeItem('elimu_veille');$('#lgMsg').textContent='Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous.'}}catch{}return}
+  if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();try{const f=JSON.parse(sessionStorage.getItem('elimu_ferme')||'null');if(f){sessionStorage.removeItem('elimu_ferme');const[t,m]=msgFerme(f[0],f[1]||'suspendue',f[2]);$('#lgMsg').textContent=t+'. '+m}if(sessionStorage.getItem('elimu_veille')){sessionStorage.removeItem('elimu_veille');$('#lgMsg').textContent='Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous.'}}catch{}return}
   demarrer(session);
 })();
 }
