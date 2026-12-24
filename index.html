@@ -177,6 +177,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
   <div class="foot"><span id="hDate"></span><span id="who"></span><button class="lnk" id="logout" hidden>Se déconnecter</button></div>
 </aside>
 <div class="content">
+<div id="aboBar" role="status" hidden><span id="aboTxt"></span><a href="mailto:contact@elimu-school.com?subject=Renouvellement%20de%20l%27abonnement%20Elimu%20School">Renouveler</a></div>
 <div id="banner" hidden><div id="bannerTxt"></div></div>
 <main>
 
@@ -654,6 +655,10 @@ td.n{white-space:nowrap}
 </style>
 <div id="maj" role="status" hidden><div><b id="majT"></b><p id="majP"></p></div><div class="acts"><button type="button" class="pri" id="majOui">Mettre à jour</button><button type="button" id="majNon">Plus tard</button></div></div>
 <div id="majOk" role="status" hidden>Elimu School est à jour.</div>
+<dialog id="aboDlg" aria-labelledby="aboT"><form id="aboF"><h3 id="aboT"></h3><p class="mut sm" id="aboS"></p>
+<div class="abod"><label><input type="radio" name="abod" value="1">1 mois</label><label><input type="radio" name="abod" value="3">3 mois</label><label><input type="radio" name="abod" value="12">1 an</label><label><input type="radio" name="abod" value="date">Date précise</label><label><input type="radio" name="abod" value="0">Sans limite</label></div>
+<label id="aboDateL" hidden>Dernier jour de l’abonnement<input type="date" id="aboDate"></label><p id="aboRes" role="status"></p>
+<div class="acts"><button class="pri" id="aboOui">Enregistrer</button><button type="button" id="aboNon">Annuler</button></div></form></dialog>
 <div id="veille" role="alertdialog" aria-labelledby="veilleT" hidden><div class="card"><h2 id="veilleT">Êtes-vous toujours là ?</h2><p>Pour protéger les données de l’école, vous serez déconnecté dans <b><span id="veilleS">60</span> secondes</b>.</p><div class="acts"><button type="button" class="pri" id="veilleOk">Rester connecté</button></div></div></div>
 <div id="dlg" hidden><div class="card"><p id="dlgT" style="margin-top:0"></p><label id="dlgL" hidden><span id="dlgLT">Raison</span><textarea id="dlgM" rows="3" maxlength="300"></textarea></label><p class="sm" id="dlgE" role="alert" style="margin:6px 0 0"></p><div class="acts"><button class="pri" id="dlgOk">Confirmer</button><button id="dlgNo">Annuler</button></div></div></div>
 
@@ -706,7 +711,7 @@ td.n{white-space:nowrap}
   <p class="sm" id="lgMsg" style="color:#ff9c8f;margin:8px 0 0;min-height:1em;text-align:center"></p>
   <p class="mut sm" style="text-align:center;margin:4px 0 0">Mot de passe oublié ? Adressez-vous à l'administration de l'école.</p>
 <p class="lgF"><button type="button" data-film>Découvrir Elimu School en vidéo</button></p><p class="lgD">Votre école n’est pas encore cliente ?<br><a href="mailto:contact@elimu-school.com?subject=Demande%20de%20d%C3%A9monstration%20Elimu%20School">Demander une démonstration</a></p></form></div>
-<div class="ov" id="ovAucun" hidden><div class="card"><h2>Compte en attente</h2><p>Votre compte existe mais n'a pas encore de rôle. Demandez au responsable de l'école de vous en attribuer un (menu Personnel), puis reconnectez-vous.</p><div class="acts"><button class="pri" id="aucunOut">Se déconnecter</button></div></div></div>
+<div class="ov" id="ovAucun" hidden><div class="card"><img src="marque/elimu-logo-couleur.svg" alt="Elimu School" width="140" height="36" style="display:block;height:36px;width:auto;margin-bottom:18px"><h2>Compte en attente</h2><p>Votre compte existe mais n'a pas encore de rôle. Demandez au responsable de l'école de vous en attribuer un (menu Personnel), puis reconnectez-vous.</p><div class="acts"><button class="pri" id="aucunOut">Retour à la connexion</button></div></div></div>
 <div class="ov" id="ovSetup" hidden><form class="card" id="fSetup">
   <h2>Première configuration</h2>
   <p class="mut" style="margin-top:0">Collez les deux valeurs de votre projet Supabase (Project Settings › API Keys / Data API). Voir le fichier GUIDE.html, étape 3.</p>
@@ -1367,6 +1372,8 @@ const TUI={ecoles:['Écoles','Écoles clientes, comptes et abonnements'],enfants
 const ICQ={pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',ins:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>',app:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',not:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 function initiales(){const n=String(ROLE.nom||ROLE.email||'').split('@')[0].replace(/[._-]+/g,' ').trim().split(/\s+/);return((n[0]||'M')[0]+(n[1]?.[0]||'')).toUpperCase()}
 function alertes(){const A=[],t=today(),dow=new Date().getDay();
+  if(ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo_jours!==null&&ABO.abo_jours!==undefined&&ABO.abo_jours<=30){const n=ABO.abo_jours;A.push({c:n<=7?'r':'o',t:n<0?'Abonnement terminé':'Fin de l’abonnement',v:n<0?jrs(-n):n===0?'Aujourd’hui':jrs(n),s:n<0?`de dépassement, fermeture le ${fdate(ABO.abo_ferme)}`:`le ${fdate(ABO.abo_fin)}, à renouveler`,h:'mailto:'+CONTACT+'?subject=Renouvellement%20de%20l%27abonnement%20Elimu%20School',w:n<=7})}
+  if(SUPER){const L=EC.filter(e=>e.jours!==null&&e.jours!==undefined&&e.jours<=30&&e.etat!=='suspendue');if(L.length)A.push({c:L.some(e=>e.jours<=7)?'r':'o',t:'Abonnements à renouveler',v:L.length,s:L.map(e=>e.nom).slice(0,2).join(', ')+(L.length>2?'…':''),h:'#ecoles',w:1})}
   if(estDirection()){const n=dmL().filter(d=>d.statut==='attente').length;if(n)A.push({c:'r',t:'Demandes de la caisse',v:n,s:'à accepter ou refuser',h:'#minerval',w:1})}
   if(ROLE.role==='admin'&&S.el.length&&S.sauvLu){const a=bkAge();if(a===null||a>=BKJ)A.push({c:'r',t:'Sauvegarde à faire',v:a===null?'Jamais faite':`${a} jours`,s:a===null?'touchez pour la télécharger':'depuis la dernière',h:'#parametres',bk:1,w:1})}
   if(VUES[ROLE.role]?.includes('minerval')){const R=S.el.filter(e=>etat(e).k==='retard');if(R.length)A.push({c:'r',t:'Paiements en retard',v:R.length,s:`élève${R.length>1?'s':''} à relancer`,h:'#minerval',w:1});
@@ -1496,10 +1503,24 @@ $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();const role=$
 let EC=[];const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,31);
 $('#ec_nom').addEventListener('input',()=>{const c=$('#e_code');if(!c.dataset.touche)c.value=slug($('#ec_nom').value)});$('#e_code').addEventListener('input',ev=>{ev.target.dataset.touche=1});
 async function chargerEcoles(){const z=$('#eListe');const{data,error}=await sb.rpc('liste_ecoles');if(error){z.innerHTML=`<p class="mut">Liste indisponible (${esc(error.message)}).</p>`;return}EC=data||[];
-  z.innerHTML=EC.length?`<table class="stack"><thead><tr><th>École</th><th>Code</th><th>Statut</th><th>Comptes</th><th>Élèves</th><th>Administrateurs</th><th></th></tr></thead><tbody>${EC.map(e=>`<tr><td><b>${esc(e.nom)}</b></td><td>${esc(e.id)}</td><td>${e.actif?'<span class="tag t-ok">Active</span>':'<span class="tag t-bad">Suspendue</span>'}</td><td>${num(e.comptes)}${num(e.invitations)?` <span class="mut sm">+ ${num(e.invitations)} en attente</span>`:''}</td><td>${num(e.eleves)}</td><td class="sm">${esc(e.administrateurs||'—')}</td><td style="white-space:nowrap"><button type="button" class="lnk" data-ad="${esc(e.id)}">+ Administrateur</button> <button type="button" class="lnk${e.actif?' del':''}" data-act="${esc(e.id)}" data-v="${e.actif?0:1}">${e.actif?'Suspendre':'Réactiver'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucune école.</p>'}
+  const abo=EC.some(e=>'etat' in e),ST={ok:['Active','t-ok'],delai:['Délai en cours','t-mid'],termine:['Fermée','t-bad'],suspendue:['Suspendue','t-bad']};
+  const fin=e=>e.la_mienne?'<span class="mut">Sans limite (votre école)</span>':!e.fin?'<span class="mut">Sans limite</span>':`<b>${esc(fdate(e.fin))}</b><br><span class="sm ${e.jours<=30?'':'mut'}">${e.jours>0?`dans ${jrs(e.jours)}`:e.jours===0?'dernier jour':e.etat==='termine'?`fermée depuis le ${esc(fdate(e.ferme_le))}`:`terminé, ferme le ${esc(fdate(e.ferme_le))}`}</span>`;
+  const act=e=>`${abo&&!e.la_mienne?`<button type="button" class="lnk" data-abo="${esc(e.id)}">Abonnement</button> `:''}<button type="button" class="lnk" data-ad="${esc(e.id)}">+ Administrateur</button>${e.la_mienne?'':` <button type="button" class="lnk${e.actif?' del':''}" data-act="${esc(e.id)}" data-v="${e.actif?0:1}">${e.actif?'Suspendre':'Réactiver'}</button>`}`;
+  z.innerHTML=EC.length?`<table class="stack"><thead><tr><th>École</th><th>Statut</th>${abo?'<th>Fin d’abonnement</th>':''}<th>Comptes</th><th>Élèves</th><th>Administrateurs</th><th></th></tr></thead><tbody>${EC.map(e=>{const[l,c]=ST[e.etat||(e.actif?'ok':'suspendue')];return`<tr><td><b>${esc(e.nom)}</b><br><span class="mut sm">${esc(e.id)}</span></td><td><span class="tag ${c}">${l}</span></td>${abo?`<td>${fin(e)}</td>`:''}<td>${num(e.comptes)}${num(e.invitations)?` <span class="mut sm">+ ${num(e.invitations)} en attente</span>`:''}</td><td>${num(e.eleves)}</td><td class="sm">${esc(e.administrateurs||'—')}</td><td>${act(e)}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Aucune école.</p>';if(S.view==='menu')render()}
+/* choix de la durée */
+const ajMois=(d,n)=>{const[a,m,j]=d.split('-').map(Number),x=new Date(Date.UTC(a,m-1+n,1)),der=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(j,der));return x.toISOString().slice(0,10)};
+let ABE=null;
+function aboCalc(){const v=document.querySelector('#aboDlg input[name=abod]:checked')?.value,base=ABE.fin&&ABE.jours>=0?ABE.fin:today();$('#aboDateL').hidden=v!=='date';
+  const f=v==='0'?null:v==='date'?($('#aboDate').value||undefined):v?ajMois(base,+v):undefined;
+  $('#aboRes').textContent=f===undefined?'Choisissez une durée.':f===null?'Aucune date de fin : l’école garde son accès.':`Accès jusqu’au ${fdate(f)}, puis 7 jours de délai.`;return f}
+$('#aboDlg').addEventListener('input',aboCalc);
+$('#aboNon').onclick=()=>$('#aboDlg').close();
+$('#aboF').addEventListener('submit',async ev=>{ev.preventDefault();const f=aboCalc();if(f===undefined)return;const b=$('#aboOui');b.disabled=true;const{error}=await sb.rpc('definir_abonnement',{p_id:ABE.id,p_fin:f});b.disabled=false;
+  if(error){$('#aboRes').textContent='Échec : '+error.message;return}$('#aboDlg').close();$('#eMsg2').textContent=f?`${ABE.nom} : abonnement jusqu’au ${fdate(f)}.`:`${ABE.nom} : sans limite.`;chargerEcoles()});
 $('#eRefresh').onclick=chargerEcoles;
 $('#eListe').addEventListener('click',async ev=>{const b=ev.target,m=$('#eMsg2');
-  if(b.dataset.act){const e=EC.find(x=>x.id===b.dataset.act),on=b.dataset.v==='1';if(!await ask(on?`Réactiver ${e.nom} ?`:`Suspendre ${e.nom} ? Plus personne de cette école ne pourra se connecter à ses données (elles sont conservées).`))return;
+  if(b.dataset.abo){ABE=EC.find(x=>x.id===b.dataset.abo);$('#aboF').reset();$('#aboT').textContent=`Abonnement : ${ABE.nom}`;$('#aboS').textContent=!ABE.fin?'Actuellement sans limite.':ABE.jours>=0?`Actuellement jusqu’au ${fdate(ABE.fin)}. La durée choisie s’ajoute à cette date.`:`Terminé depuis le ${fdate(ABE.fin)}. La durée choisie commence aujourd’hui.`;$('#aboDate').min=today();aboCalc();$('#aboDlg').showModal();return}
+  if(b.dataset.act){const e=EC.find(x=>x.id===b.dataset.act),on=b.dataset.v==='1';if(!await ask(on?`Réactiver ${e.nom} ?`:`Suspendre ${e.nom} ? Tous ses utilisateurs seront déconnectés en une minute environ. Les données sont conservées.`))return;
     const{error}=await sb.rpc('activer_ecole',{p_id:e.id,p_actif:on});m.textContent=error?'Échec : '+error.message:(on?'École réactivée.':'École suspendue.');chargerEcoles()}
   if(b.dataset.ad){const mail=prompt('Adresse e-mail du nouvel administrateur :');if(!mail)return;const{data,error}=await sb.rpc('ajouter_admin_ecole',{p_id:b.dataset.ad,p_email:mail});
     m.textContent=error?'Échec : '+error.message:(data==='compte'?'Administrateur ajouté.':'Ajouté : créez son compte dans Supabase avec cette adresse.');chargerEcoles()}});
@@ -1552,10 +1573,7 @@ async function marqueLogin(){try{afficheMarque(JSON.parse(localStorage.getItem('
   try{const{data}=await sb.from('ecole_publique').select('*').eq('id',1).maybeSingle();if(data){afficheMarque(data);try{localStorage.setItem('ecole_pub',JSON.stringify(data))}catch{}}}catch{}}
 /* déconnexion après 30 minutes sans activité (sauf parents et démonstration) ; l'activité est commune à tous les onglets */
 const VEILLE=window.__VEILLE_MIN||30,VK='elimu_actif';
-async function finSession(){try{localStorage.removeItem(VK);sessionStorage.setItem('elimu_veille','1')}catch{}
-  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch{}
-  try{Object.keys(localStorage).filter(k=>/^sb-.+-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}
-  location.reload()}
+async function finSession(){try{sessionStorage.setItem('elimu_veille','1')}catch{}await quitter()}
 async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   const lire=()=>{try{return+localStorage.getItem(VK)||0}catch{return 0}},max=VEILLE*60000,pre=Math.min(60000,max/2);let mem=Date.now(),av=false;
   const noter=()=>{mem=Date.now();try{localStorage.setItem(VK,mem)}catch{}};
@@ -1568,7 +1586,7 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 /* ---------- nouvelle version disponible ----------
    Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
-const VERSION=1;
+const VERSION=2;
 (()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
   try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
   const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
@@ -1587,14 +1605,36 @@ const VERSION=1;
     try{const g=await navigator.serviceWorker?.getRegistration();g&&g.update().catch(()=>{})}catch{}
     setTimeout(()=>location.reload(),1200)};
   setTimeout(verifier,4000);setInterval(verifier,6e5);setInterval(voir,60000);document.addEventListener('visibilitychange',verifier)})();
+/* ---------- abonnement de l'école ---------- */
+let ABO=null;const CONTACT='contact@elimu-school.com';
+const jrs=n=>`${n} jour${n>1?'s':''}`;
+const msgFerme=(role,etat)=>role==='admin'
+  ?[etat==='suspendue'?'Accès suspendu':'Abonnement terminé',(etat==='suspendue'?'L’accès de votre école à Elimu School est suspendu. Contactez-nous pour le rétablir : ':'L’abonnement de votre école est terminé. Contactez Elimu School pour le renouveler : ')+CONTACT+'. Vos données sont conservées.']
+  :['Service indisponible','Le service est momentanément indisponible pour votre école. Adressez-vous à l’administration de l’école.'];
+async function contexte(){const{data,error}=await sb.rpc('mon_contexte');if(error)return null;return(Array.isArray(data)?data[0]:data)||null}
+/* une fois par minute : si l'école vient d'être fermée, on efface l'écran et on déconnecte */
+function surveiller(){if(window.__DEMO||SUPER||!ECOLE)return;let der=Date.now(),enc=false;
+  const voir=async()=>{if(document.hidden||enc||Date.now()-der<(window.__ABO_MS||60000)-500)return;enc=true;der=Date.now();
+    try{const c=await contexte();if(c&&c.ecole_id&&!c.ecole_active){try{sessionStorage.setItem('elimu_ferme',JSON.stringify([ROLE.role,c.abo_etat]))}catch{}document.querySelector('.app').style.visibility='hidden';await quitter();return}
+      if(c){ABO=c;rAbo()}}catch{}enc=false};
+  setInterval(voir,window.__ABO_MS||60000);document.addEventListener('visibilitychange',voir)}
+async function quitter(){try{localStorage.removeItem(VK)}catch{}
+  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch{}
+  try{Object.keys(localStorage).filter(k=>/^sb-.+-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch{}
+  location.reload()}
+/* avertissement permanent pendant le délai, pour l'administrateur de l'école */
+function rAbo(){const b=$('#aboBar'),d=ROLE.role==='admin'&&ABO&&ABO.abo_etat==='delai';b.hidden=!d;
+  if(d){const n=Math.max(0,Math.round((Date.parse(ABO.abo_ferme)-Date.parse(today()))/864e5));
+    $('#aboTxt').textContent=`L’abonnement de votre école est terminé depuis le ${fdate(ABO.abo_fin)}. L’accès sera fermé le ${fdate(ABO.abo_ferme)}${n>0?` (dans ${jrs(n)})`:''}.`}
+  if(S.view==='menu')render()}
 async function demarrer(session){
   $('#ovLogin').hidden=true;$('#who').textContent=session.user.email;$('#logout').hidden=false;MOI=session.user.id;
   const{data:r,error:re}=await sb.from('roles').select('*').eq('user_id',MOI).maybeSingle();
   if(re)ROLE={role:'admin',classes:[],sansRoles:true};else ROLE=r||{role:'aucun',classes:[]};
   ECOLE=ROLE.ecole_id||null;SUPER=false;
-  try{const{data:cx,error:ce}=await sb.rpc('mon_contexte');const c=Array.isArray(cx)?cx[0]:cx;
-    if(!ce&&c){SUPER=!!c.super;ECOLE=c.ecole_id||null;
-      if(c.ecole_id&&!c.ecole_active&&!SUPER){clearTimeout(t0);attente('École suspendue','L\u2019accès de votre école à Elimu School est suspendu. Le responsable de l\u2019école peut contacter Elimu School pour le rétablir.');return}
+  try{const c=await contexte();
+    if(c){ABO=c;SUPER=!!c.super;ECOLE=c.ecole_id||null;
+      if(c.ecole_id&&!c.ecole_active&&!SUPER){clearTimeout(t0);attente(...msgFerme(c.role,c.abo_etat||'suspendue'));return}
       if(!c.ecole_id&&!re)ROLE.role='aucun'}}catch{}
   if(SUPER){VUES[ROLE.role]=[...new Set([...(VUES[ROLE.role]||VUES.aucun),'ecoles'])];VUES[ROLE.role].includes('menu')||VUES[ROLE.role].unshift('menu')}
   $('#who').textContent=session.user.email+' · '+ROLES_FR[ROLE.role]+(ROLE.sansRoles?' (rôles non activés)':'');
@@ -1602,6 +1642,7 @@ async function demarrer(session){
   if(!await veille())return;
   vitrine();
   appliquerRole();
+  rAbo();surveiller();if(SUPER)chargerEcoles();
   db=makeDb();
   try{await db.ready}catch(e){clearTimeout(t0);banner('Connexion à la base impossible : '+e.message+'. Vérifiez la configuration (GUIDE.html, étape 2).');return}
   db.doc('config/sauvegarde').onSnapshot(s=>{S.sauv=s.exists?s.data():null;S.sauvLu=1;rBk();if(S.view==='menu')render()});
@@ -1640,7 +1681,7 @@ $('#logout').onclick=$('#aucunOut').onclick=async()=>{await sb.auth.signOut();lo
   if(!CFG.url||!CFG.cle||!window.supabase){setup();return}
   try{sb=supabase.createClient(CFG.url,CFG.cle)}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
   const{data:{session}}=await sb.auth.getSession();
-  if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();try{if(sessionStorage.getItem('elimu_veille')){sessionStorage.removeItem('elimu_veille');$('#lgMsg').textContent='Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous.'}}catch{}return}
+  if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();try{const f=JSON.parse(sessionStorage.getItem('elimu_ferme')||'null');if(f){sessionStorage.removeItem('elimu_ferme');const[t,m]=msgFerme(f[0],f[1]||'suspendue');$('#lgMsg').textContent=t+'. '+m}if(sessionStorage.getItem('elimu_veille')){sessionStorage.removeItem('elimu_veille');$('#lgMsg').textContent='Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous.'}}catch{}return}
   demarrer(session);
 })();
 }
@@ -1939,6 +1980,17 @@ html body #maj button{min-height:44px;white-space:nowrap}html body #majOui{backg
 #majOk{padding:14px 22px;font-weight:700}
 @media(max-width:760px){#maj,#majOk{bottom:calc(92px + env(safe-area-inset-bottom))}#maj{width:calc(100vw - 32px);flex-direction:column;align-items:stretch;padding:16px}#maj .acts button{flex:1}#majOk{width:max-content}}
 @media print{#maj,#majOk{display:none!important}}
+
+/* ===== abonnements ===== */
+html body #ovAucun{background:#0B2452!important;z-index:70}html body #ovAucun .card{background:#fff;color:#0F2F66;max-width:480px;padding:28px}html body #ovAucun p{color:#41587F;font-size:16px;line-height:1.55}
+
+#aboBar{position:sticky;top:0;z-index:20;display:flex;gap:8px 18px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 18px;background:#FFE3A3;color:#4A3200;font-weight:600;font-size:15px;line-height:1.4}#aboBar[hidden]{display:none}#aboBar a{color:#0F2F66;font-weight:800;text-underline-offset:3px;padding:6px 0}
+#aboDlg{margin:auto;border:0;border-radius:16px;padding:26px;width:min(480px,calc(100vw - 32px));background:light-dark(#fff,#0F2A5A);color:light-dark(#0F2F66,#EAF1FD);box-shadow:0 30px 80px rgb(6 18 44/.5)}#aboDlg::backdrop{background:rgb(6 18 44/.72)}
+#aboDlg h3{margin:0 0 4px;font-size:22px}#aboDlg p{margin:0 0 16px}.abod{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+html body .abod label{display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;padding:0 8px;border:1px solid light-dark(#7E97C2,#5C7AB3);border-radius:12px;font-weight:700;cursor:pointer;text-align:center}.abod input{position:absolute;opacity:0;width:1px;height:1px}
+html body .abod label:has(:checked){background:#1D5FD1;border-color:#1D5FD1;color:#fff}.abod label:has(:focus-visible){outline:3px solid light-dark(#1D5FD1,#8FB3F2);outline-offset:2px}
+#aboDateL{display:block;margin-bottom:16px}#aboDateL[hidden]{display:none}#aboDateL input{width:100%}#aboRes{font-weight:700}
+@media(max-width:480px){.abod{grid-template-columns:1fr 1fr}}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
