@@ -157,7 +157,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
 
 <div class="app">
 <aside class="side">
-  <div class="brand"><img id="hLogo" alt="Logo de l'établissement" hidden><div class="bt"><h1 id="hNom">Gestion scolaire</h1><div class="sub" id="hSub">Chargement des données…</div></div></div>
+  <div class="brand"><img id="hLogo" alt="Logo de l'établissement" hidden><div class="bt"><h1 id="hNom">Gestion scolaire</h1><div class="sub" id="hSub">Chargement des données…</div><button type="button" id="roB" data-role-fiche hidden></button></div></div>
   <a id="mAide" href="#aide" aria-label="Besoin d’aide" title="Besoin d’aide" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/></svg><i id="mAideP" hidden></i></a>
   <button type="button" id="mOut" aria-label="Se déconnecter" title="Se déconnecter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg></button>
   <nav id="nav" aria-label="Menu principal">
@@ -176,7 +176,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
     <a href="#parametres"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres</span></a>
     <a href="#aide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/></svg><span class="l">Besoin d’aide</span><span class="s">Aide</span></a>
   </nav>
-  <div class="foot"><span id="hDate"></span><span id="who"></span><a id="versAdmin" href="/admin" hidden>Ouvrir Elimu Admin</a>
+  <div class="foot"><span id="hDate"></span><button type="button" id="who" data-role-fiche title="Voir ma fiche"></button><a id="versAdmin" href="/admin" hidden>Ouvrir Elimu Admin</a>
 <button class="lnk" id="logout" hidden>Se déconnecter</button></div>
 </aside>
 <div class="content">
@@ -200,7 +200,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
   <div class="hm">
     <div class="hm-hd">
       <div class="hm-av" id="mAv" aria-hidden="true">M</div>
-      <div class="hm-t"><span id="mBonjour">Bienvenue</span><h2 id="mTitre">Que voulez-vous faire ?</h2></div>
+      <div class="hm-t"><span id="mBonjour">Bienvenue</span><h2 id="mTitre">Que voulez-vous faire ?</h2><button type="button" id="mRole" data-role-fiche hidden></button></div>
       <button type="button" class="hm-bell" id="mBell" aria-label="Voir les alertes du jour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="mDot" hidden></span></button>
     </div>
     <div class="hm-sr" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="mQ" type="search" placeholder="Chercher un élève, un reçu…" autocomplete="off" aria-label="Chercher un élève ou un reçu" aria-controls="mRes"><kbd>Ctrl K</kbd>
@@ -675,6 +675,7 @@ td.n{white-space:nowrap}
   <p class="dpI" id="dpI"></p><p class="dpE" id="dpE" role="alert"></p>
   <div class="acts"><button type="submit" class="pri" id="dpOk"></button><button type="button" id="dpFin" hidden>L’élève est revenu</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
 <dialog id="reDlg" aria-labelledby="reT"><form id="fRe"><h3 id="reT"></h3><p class="mut">Il retrouve tout son dossier : paiements, reçus, points et sanctions. Les tranches de l’année seront de nouveau comptées.</p><label>Classe<select id="reC" required></select></label><p class="dpE" id="reE" role="alert"></p><div class="acts"><button type="submit" class="pri">Réintégrer l’élève</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
+<dialog id="roDlg" aria-labelledby="roT"><p class="roS" id="roS"></p><h3 id="roT"></h3><div id="roC"></div><div class="acts"><button type="button" class="pri" id="roOk">J’ai compris</button><a id="roGo" href="#menu"></a></div><p class="roE" id="roE"></p></dialog>
 <dialog id="comDlg" aria-labelledby="comDT"><div class="cdh"><h3 id="comDT">Communiqués</h3><button type="button" id="comX">Fermer</button></div><ul id="comL"></ul></dialog>
 <div id="veille" role="alertdialog" aria-labelledby="veilleT" hidden><div class="card"><h2 id="veilleT">Êtes-vous toujours là ?</h2><p>Pour protéger les données de l’école, vous serez déconnecté dans <b><span id="veilleS">60</span> secondes</b>.</p><div class="acts"><button type="button" class="pri" id="veilleOk">Rester connecté</button></div></div></div>
 <div id="dlg" hidden><div class="card"><p id="dlgT" style="margin-top:0"></p><label id="dlgL" hidden><span id="dlgLT">Raison</span><textarea id="dlgM" rows="3" maxlength="300"></textarea></label><p class="sm" id="dlgE" role="alert" style="margin:6px 0 0"></p><div class="acts"><button class="pri" id="dlgOk">Confirmer</button><button id="dlgNo">Annuler</button></div></div></div>
@@ -925,7 +926,7 @@ async function saveDoc(c,id,d){try{await db.doc(c+'/'+id).set(d);return true}cat
 async function saveCond(e,k,v){const d=structuredClone(S.conduite[e.id]||{});d.classeId=e.classeId;d.c={...(d.c||{}),[k]:v};S.conduite[e.id]=d;return saveDoc('conduite',e.id,d)}
 async function saveRes(e,patch){const d={...structuredClone(S.resultats[e.id]||{}),...patch,classeId:e.classeId};S.resultats[e.id]=d;return saveDoc('resultats',e.id,d)}
 function appliquerRole(){const r=ROLE.role;document.body.classList.toggle('lecture',['directeur','promoteur'].includes(r));$$('[data-ecr]').forEach(x=>x.classList.toggle('no-ecr',!ecr(x.dataset.ecr)));document.body.classList.toggle('non-admin',r!=='admin');
-  $$('#nav a').forEach(a=>a.hidden=!(VUES[r]||[]).includes(a.getAttribute('href').slice(1)));$('#mAide').hidden=!(VUES[r]||[]).includes('aide');go()}
+  $$('#nav a').forEach(a=>a.hidden=!(VUES[r]||[]).includes(a.getAttribute('href').slice(1)));$('#mAide').hidden=!(VUES[r]||[]).includes('aide');if(FICHES[r])['#roB','#mRole'].forEach(q=>{$(q).textContent=roNom();$(q).hidden=false});go()}
 $$('#nav a').forEach(a=>{a.dataset.t=(a.querySelector('span.l')||a.querySelector('span'))?.textContent||''});
 function initEcole(){const n=(S.cfg?.ecole||'M').trim();document.querySelector('.brand').dataset.i=n[0].toUpperCase()}
 function go(){let v=location.hash.slice(1);const ok=VUES[ROLE.role]||VUES.admin;if(!ok.includes(v))v=ok[0];if(S.view&&S.view!=='aide')PAGEAV=S.view;S.view=v;if(v==='aide'){rAide();chargerAide()}try{rCom()}catch{}try{initEcole()}catch{}
@@ -1553,7 +1554,7 @@ $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();const role=$
 /* données */
 const t0=setTimeout(()=>{if(!(S.rd.c&&S.rd.e&&S.rd.p&&S.rd.n))banner('Le chargement prend du temps. Vérifiez votre connexion ; les données apparaîtront dès qu\u2019elles arrivent.')},10000);
 const err=e=>banner('Erreur de lecture des données : '+(e?.message||e));
-const done=()=>{if(S.rd.c&&S.rd.e&&S.rd.p&&S.rd.n){clearTimeout(t0)}render()};
+const done=()=>{if(S.rd.c&&S.rd.e&&S.rd.p&&S.rd.n){clearTimeout(t0);setTimeout(ficheAuto,400)}render()};
 let sb=null;
 go();
 const CFG=(()=>{const w=window.ECOLE_CONFIG||{};let l={};try{l=JSON.parse(localStorage.getItem('ecole_sb')||'{}')}catch{}return{url:String(w.url||l.url||'').trim(),cle:String(w.cle||l.cle||'').trim()}})();
@@ -1608,7 +1609,7 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 /* ---------- nouvelle version disponible ----------
    Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
-const VERSION=6;
+const VERSION=7;
 (()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
   try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
   const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
@@ -1689,6 +1690,29 @@ function attestation(e){if(!e?.depart)return;const g=S.cfg||{},f=e.sexe==='F',l=
   <table>${l('Élève',nomEl(e))}${l('Sexe',f?'Féminin':'Masculin')}${l('Né(e) à, le',[e.lieu,e.naiss?fdate(e.naiss):''].filter(Boolean).join(', '))}${l('Matricule',e.matricule)}${l('N° d’identification',e.numId)}${l('Dernière classe',e.depart.classe||clById(e.classeId)?.nom)}${l('Inscrit(e) le',e.dateInscr?fdate(e.dateInscr):'')}${l('Date de sortie',fdate(e.depart.date))}${e.depart.destination?l('Nouvelle école',e.depart.destination):''}</table>
   <p style="margin-top:20px">Observations : ……………………………………………………………………………………………………</p>
   <p style="text-align:right;margin:26px 0 0">Fait à ${esc(g.ville||'……………')}, le ${esc(fdate(today()))}</p><p style="text-align:right;margin:6px 0 0"><b>Le chef d’établissement</b><br>Signature et sceau</p>`)}
+/* « Mon rôle » : ce que la personne peut faire (mêmes règles que ECR et la base de données) */
+const FICHES={
+  admin:{oui:['Tout voir et tout modifier dans votre école','Ajouter les personnes et choisir leur rôle','Régler les classes, les cours et les frais','Clôturer les périodes'],non:['Voir les autres écoles'],go:['#menu','Voir ce qui est urgent']},
+  directeur:{oui:['Voir toute l’école : élèves, caisse, points, discipline, rapports','Accepter ou refuser les demandes de la caisse','Enregistrer le départ ou le retour d’un élève'],non:['Changer les points','Enregistrer ou modifier un paiement','Changer les réglages ou les rôles'],go:['#resultats','Voir les résultats']},
+  promoteur:{oui:['Voir toute l’école : élèves, caisse, résultats, discipline, rapports','Suivre l’activité de chaque personne','Télécharger les rapports et les palmarès'],non:['Modifier quoi que ce soit','Répondre aux demandes de la caisse : c’est la direction qui répond'],go:['#resultats','Voir les résultats']},
+  etudes:{oui:['Saisir et corriger les points et la conduite de toutes les classes','Voir le classement et télécharger les palmarès','Décider du passage et clôturer les périodes','Enregistrer le départ ou le retour d’un élève'],non:['Voir la caisse','Changer les points d’une période clôturée, sauf si vous la rouvrez'],go:['#resultats','Voir les résultats']},
+  discipline:{oui:['Faire l’appel de toutes les classes','Noter les retards, les sanctions et la conduite'],non:['Voir les points et la caisse','Changer la conduite d’une période clôturée'],go:['#discipline','Faire l’appel']},
+  caisse:{oui:['Inscrire les élèves','Enregistrer les paiements et remettre les reçus','Suivre les élèves en retard de paiement'],non:['Modifier ou annuler un reçu sans l’accord de la direction','Voir les points'],go:['#minerval','Ouvrir le minerval']},
+  secretaire:{oui:['Inscrire les élèves et tenir leurs fiches','Noter une longue absence','Tenir les fiches du personnel','Préparer les listes des examens nationaux'],non:['Voir la caisse et les points'],go:['#inscriptions','Ouvrir les inscriptions']},
+  titulaire:{oui:['Saisir les points et la conduite de vos classes','Faire l’appel et noter les sanctions','Télécharger les bulletins'],non:['Voir les autres classes et la caisse','Changer une période clôturée'],go:['#discipline','Faire l’appel']},
+  professeur:{oui:['Saisir les points de vos classes'],non:['Voir les autres classes et la caisse','Changer les points d’une période clôturée'],go:['#bulletins','Saisir les points']},
+  parent:{t:'Parent',lab:['Vous voyez','À savoir'],oui:['La conduite, les absences, les sanctions et les paiements, tous les jours','Les points et le bulletin, quand l’école a clôturé la période'],non:['Vous ne voyez que vos enfants, et les autres parents ne les voient pas','Pour une correction, adressez-vous à l’école'],go:['#enfants','Voir mes enfants']}};
+const roNom=()=>FICHES[ROLE.role]?.t||(ROLES_FR[ROLE.role]||'').replace(' (lecture)','');
+const roSig=()=>[ROLE.ecole_id||'',ROLE.role,parClasse()?[...(ROLE.classes||[])].sort():'',ROLE.role==='parent'?[...(ROLE.enfants||[])].sort():''].join('|');
+function ficheRole(prem){const f=FICHES[ROLE.role];if(!f||$('#roDlg').open)return;const L=ROLE.role==='parent'?S.tous.map(nomEl).sort():parClasse()?mesClasses().map(c=>c.nom):null,li=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,lab=f.lab||['Vous pouvez','Vous ne pouvez pas'];
+  $('#roS').textContent=(prem?'Bienvenue à ':'')+(S.cfg?.ecole||'');$('#roT').textContent='Vous êtes '+roNom();
+  $('#roC').innerHTML=(L?`<h4>${ROLE.role==='parent'?(L.length>1?'Vos enfants':'Votre enfant'):L.length>1?'Vos classes':'Votre classe'}</h4>${L.length?`<p>${L.map(x=>`<span class="roP">${esc(x)}</span>`).join('')}</p>`:`<p>Rien n’est encore relié à votre compte. Demandez à l’administrateur de votre école.</p>`}`:'')+`<div class="ro2"><div class="roY"><h4>${lab[0]}</h4>${li(f.oui)}</div><div class="roN${f.lab?' roI':''}"><h4>${lab[1]}</h4>${li(f.non)}</div></div>`;
+  $('#roE').textContent=ROLE.role==='admin'?'Vous pouvez changer le rôle de chaque personne dans le menu Personnel.':'Ce n’est pas votre rôle ? Parlez-en à l’administrateur de votre école.';
+  $('#roOk').textContent=prem?'J’ai compris':'Fermer';$('#roGo').href=f.go[0];$('#roGo').textContent=f.go[1];$('#roGo').hidden='#'+S.view===f.go[0];$('#roDlg').showModal()}
+/* s'ouvre seule une fois par appareil, puis seulement si le rôle, les classes ou les enfants changent */
+function ficheAuto(){if(window.__DEMO||SUPER||!FICHES[ROLE.role]||document.querySelector('dialog[open]')||!$('#dlg').hidden)return;const k='elimu_role_'+MOI;try{if(localStorage.getItem(k)===roSig())return;localStorage.setItem(k,roSig())}catch{return}ficheRole(true)}
+$$('[data-role-fiche]').forEach(b=>b.onclick=()=>ficheRole(false));
+$('#roOk').onclick=()=>$('#roDlg').close();$('#roGo').onclick=()=>$('#roDlg').close();
 /* résultats : avancement de la saisie, classement et palmarès, pour la direction */
 let RECL=null,REPRO=false;
 const clos=k=>baseDe(k).every(verr),nomCol=k=>COLS.find(c=>c[0]===k)?.[1]||k;
@@ -1773,7 +1797,7 @@ async function demarrer(session){
       /* compte principal sans école, ou dont l'école est fermée : son espace est Elimu Admin */
       if(SUPER&&(!c.ecole_id||!c.ecole_active)){location.replace('/admin');return}}}catch{}
   $('#versAdmin').hidden=!SUPER;
-  $('#who').textContent=session.user.email+' · '+ROLES_FR[ROLE.role]+(ROLE.sansRoles?' (rôles non activés)':'');
+  $('#who').innerHTML=`${esc(session.user.email)} · <b>${esc(ROLES_FR[ROLE.role])}</b>${ROLE.sansRoles?' (rôles non activés)':''}`;
   if(ROLE.role==='aucun'&&!SUPER){clearTimeout(t0);attente('Compte en attente','Votre compte existe mais n\u2019est rattaché à aucune école, ou n\u2019a pas encore de rôle. Demandez à l\u2019administrateur de votre école de vous ajouter (menu Personnel), puis reconnectez-vous.');return}
   if(!await veille())return;
   vitrine();
@@ -2170,6 +2194,18 @@ html body .reR{min-height:44px;margin:0 0 14px;padding:0 16px 0 14px}.reR::befor
 .reM{background:light-dark(#EEF4FE,#0B2452);border-radius:12px;padding:14px 18px;margin-bottom:16px}.reM ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 24px}.reP{font-weight:600}
 #reUne h4{margin:22px 0 8px;font-size:17px}.reL td:first-child{width:80px;font-variant-numeric:tabular-nums}.reL .pod td:first-child b{display:inline-grid;place-items:center;min-width:32px;height:32px;border-radius:50%;background:#FFB81C;color:#0F2F66}.reA{align-items:center;gap:12px 20px}
 @media(max-width:640px){#reUne .reL{font-size:15px;width:100%}.reL th:nth-child(3),.reL td:nth-child(3),.reL th:nth-child(5),.reL td:nth-child(5){display:none}.reL th,.reL td{padding:9px 6px}.reL td:first-child{width:48px}.reL th:nth-child(4){font-size:0}.reL th:nth-child(4)::after{content:"%";font-size:15px}}
+
+/* ===== mon rôle ===== */
+html body .side .foot #who{display:block;width:100%;min-height:0;margin:0;padding:4px 0;border:0;border-radius:6px;background:none;box-shadow:none;color:#c4cfe4;font:inherit;font-size:13.5px;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}#who b{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}html body .side .foot #who:empty,html body.rail .side .foot #who{display:none}
+html body #roB,html body #mRole{width:auto;margin:6px 0 0;padding:3px 12px;min-height:30px;border:1px solid rgb(220 232 251/.45);border-radius:999px;background:rgb(255 255 255/.1);box-shadow:none;color:#fff;font:600 13.5px/1.3 "Plus Jakarta Sans",system-ui,sans-serif;text-align:left;cursor:pointer;position:relative}
+html body #roB::before,html body #mRole::before{content:"";position:absolute;inset:-8px -6px}html body #roB[hidden],html body #mRole[hidden]{display:none}
+@media(min-width:901px){html body #roB{display:none}}@media(max-width:900px){html body #mRole{display:none}}
+#roDlg{margin:auto;border:0;border-radius:16px;padding:26px;width:min(600px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overflow:auto;background:light-dark(#fff,#102C5C);color:light-dark(#0F2F66,#fff)}#roDlg::backdrop{background:rgb(6 18 44/.72)}
+#roDlg .roS{margin:0 0 2px;font-weight:600;color:light-dark(#41587F,#DCE8FB)}#roDlg h3{margin:0 0 16px;font-size:26px;line-height:1.2}#roDlg h4{margin:0 0 8px;font-size:16px}#roC>p{margin:0 0 16px}.roP{display:inline-block;margin:0 8px 6px 0;padding:6px 14px;border-radius:999px;background:#FFB81C;color:#0F2F66;font-weight:700}
+.ro2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ro2>div{padding:16px 18px;border-radius:12px;background:light-dark(#EEF4FE,#0B2452)}.ro2 ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}.ro2 li{position:relative;padding-left:26px;line-height:1.4}
+.ro2 li::before{content:"";position:absolute;left:3px;top:.28em}.roY li::before{width:6px;height:11px;margin-left:4px;border:solid light-dark(#16794A,#7FE0AE);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.roN li::before{width:14px;height:2.5px;top:.62em;border-radius:2px;background:light-dark(#96201A,#FFB4AE)}.roN.roI li::before{width:8px;height:8px;top:.45em;margin-left:3px;border-radius:50%;background:#1D5FD1}
+#roDlg .acts{margin:20px 0 0;align-items:center;gap:10px 22px}#roGo{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:light-dark(#1D5FD1,#9CC0FF)}#roGo[hidden]{display:none}.roE{margin:14px 0 0;font-size:14.5px;color:light-dark(#41587F,#DCE8FB)}
+@media(max-width:640px){#roDlg{padding:20px 18px}#roDlg h3{font-size:23px}.ro2{grid-template-columns:1fr}}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
