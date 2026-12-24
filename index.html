@@ -393,9 +393,10 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
   </div>
   <div class="card">
     <h3>Sauvegarde et transfert des données</h3>
-    <p class="mut sm" style="margin:4px 0 10px">Un seul fichier contient tout : paramètres, logo, élèves, paiements et notes. Exportez une copie chaque semaine sur une clé USB. Pour transférer les données de la version Claude, importez ici le fichier exporté depuis celle-ci.</p>
+    <p class="mut sm" style="margin:4px 0 10px">Un seul fichier contient tout : paramètres, logo, élèves, paiements et notes. Exportez une copie chaque semaine sur une clé USB. Pour remettre une sauvegarde, importez ici le fichier exporté.</p>
     <div class="row"><button class="acc" id="bkExp">Exporter toutes les données</button><label style="flex:1 1 260px">Importer une sauvegarde (.json)<input type="file" id="bkImp" accept="application/json,.json"></label></div>
-    <p class="sm" id="bkMsg" style="margin:10px 0 0"></p>
+    <p class="sm" id="bkDer" style="margin:12px 0 0;font-weight:700"></p>
+    <p class="sm" id="bkMsg" role="status" style="margin:4px 0 0"></p>
   </div>
   <div class="acts" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0;margin:0"><button class="pri" id="cSave">Enregistrer les paramètres</button><button id="cTpl" hidden class="acc">Partir d'un modèle d'école</button><span class="mut sm" id="cMsg" style="align-self:center"></span></div>
 </section>
@@ -724,6 +725,7 @@ let rows;try{rows=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!Arra
   E.slice(0,4).forEach(r=>{r.data.dateInscr=t.slice(0,8)+'0'+(1+Math.floor(Math.random()*Math.max(1,+t.slice(8,10))%9))});
   const cls=rows.filter(r=>r.collection==='config')[0].data.classes;
   cls.slice(0,cls.length-1).forEach(c=>{const st={};E.filter(r=>r.data.classeId===c.id).forEach((r,i)=>{if(i===2)st[r.id]='A';if(i===5)st[r.id]='R'});rows.push({collection:'discipline',id:'a-'+c.id+'-'+t,data:{type:'appel',classeId:c.id,date:t,st}})});
+  rows.push({collection:'config',id:'sauvegarde',data:{le:new Date(Date.now()-9*864e5).toISOString(),par:'admin@exemple.cd'}});
   let n=rows.filter(r=>r.collection==='paiements').length;[[E[5],60],[E[12],45],[E[20],70],[E[30],50]].forEach(([e,m])=>{n++;rows.push({collection:'paiements',id:'pj'+n,data:{eleveId:e.id,montant:m,nature:'minerval',tranche:'2e tranche',date:t,recu:'R'+String(n).padStart(5,'0'),mode:'Mobile money',payePar:e.data.parent,t:t+'T09:30:00Z'}})});
   try{localStorage.setItem(K,JSON.stringify(rows))}catch(e){}}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(rows))}catch(e){}};
@@ -1325,7 +1327,12 @@ $('#cSave').onclick=async()=>{if(!db)return;const d=S.draft;d.classes=d.classes.
 $('#bkExp').onclick=()=>{const strip=o=>{const{id,...r}=o;return[id,r]};
   const all={format:'gestion-scolaire',version:1,exporte:new Date().toISOString(),config:S.cfg,eleves:Object.fromEntries(S.el.map(strip)),paiements:Object.fromEntries(S.pa.map(strip)),notes:S.no,conduite:S.conduite,resultats:S.resultats,discipline:S.discipline,personnel:S.personnel,clotures:{main:S.clot}};
   save(`Sauvegarde ${(S.cfg?.ecole||'ecole').replace(/[^\p{L}\p{N} _-]/gu,'')} ${today()}.json`,JSON.stringify(all),'application/json');
-  $('#bkMsg').textContent=`Export : ${S.el.length} élèves, ${S.pa.length} paiements, ${Object.keys(S.no).length} fiches de notes.`};
+  $('#bkMsg').textContent=`Export : ${S.el.length} élèves, ${S.pa.length} paiements, ${Object.keys(S.no).length} fiches de notes. Copiez ce fichier sur une clé USB gardée hors de l’école.`;
+  if(ROLE.role==='admin')db.doc('config/sauvegarde').set({le:new Date().toISOString(),par:qui()}).catch(e=>{$('#bkMsg').textContent+=' La date n’a pas pu être notée : '+e.message})};
+/* rappel de sauvegarde : au bout de 7 jours, pour l'administrateur */
+const BKJ=7,bkAge=()=>{const t=Date.parse(S.sauv?.le||'');return isNaN(t)?null:Math.max(0,Math.floor((Date.now()-t)/864e5))};
+const ilya=n=>n===0?'aujourd’hui':n===1?'hier':`il y a ${n} jours`;
+function rBk(){const a=bkAge();$('#bkDer').textContent=a===null?'Aucune sauvegarde téléchargée depuis cette application pour le moment.':`Dernière sauvegarde : ${ilya(a)}, le ${fdate(S.sauv.le.slice(0,10))}${a>=BKJ?'. Il est temps d’en faire une nouvelle.':'.'}`}
 $('#bkImp').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f||!db)return;const m=$('#bkMsg');
   let j;try{j=JSON.parse(await f.text())}catch{m.textContent='Fichier illisible.';return}
   if(j?.format!=='gestion-scolaire'){m.textContent='Ce fichier n\u2019est pas une sauvegarde de cette application.';return}
@@ -1359,6 +1366,7 @@ const ICQ={pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12"
 function initiales(){const n=String(ROLE.nom||ROLE.email||'').split('@')[0].replace(/[._-]+/g,' ').trim().split(/\s+/);return((n[0]||'M')[0]+(n[1]?.[0]||'')).toUpperCase()}
 function alertes(){const A=[],t=today(),dow=new Date().getDay();
   if(estDirection()){const n=dmL().filter(d=>d.statut==='attente').length;if(n)A.push({c:'r',t:'Demandes de la caisse',v:n,s:'à accepter ou refuser',h:'#minerval',w:1})}
+  if(ROLE.role==='admin'&&S.el.length&&S.sauvLu){const a=bkAge();if(a===null||a>=BKJ)A.push({c:'r',t:'Sauvegarde à faire',v:a===null?'Jamais faite':`${a} jours`,s:a===null?'touchez pour la télécharger':'depuis la dernière',h:'#parametres',bk:1,w:1})}
   if(VUES[ROLE.role]?.includes('minerval')){const R=S.el.filter(e=>etat(e).k==='retard');if(R.length)A.push({c:'r',t:'Paiements en retard',v:R.length,s:`élève${R.length>1?'s':''} à relancer`,h:'#minerval',w:1});
     const J=S.pa.filter(p=>p.date===t);A.push({c:'b',t:'Encaissé aujourd\u2019hui',v:money(J.reduce((a,p)=>a+num(p.montant),0)),s:`${J.length} reçu${J.length>1?'s':''}`,h:'#minerval'})}
   if(VUES[ROLE.role]?.includes('discipline')&&dow>0&&dow<6){const C=mesClasses();const sans=C.filter(c=>!S.discipline['a-'+c.id+'-'+t]&&S.el.some(e=>e.classeId===c.id));if(C.length)A.push(sans.length?{c:'o',t:'Appel pas encore fait',v:sans.length,s:`classe${sans.length>1?'s':''} : ${sans.slice(0,2).map(c=>c.nom).join(', ')}${sans.length>2?'…':''}`,h:'#discipline',w:1}:{c:'v',t:'Appel du jour',v:'Fait',s:'toutes les classes',h:'#discipline'})}
@@ -1382,7 +1390,7 @@ function rMenu(){const vs=(VUES[ROLE.role]||[]).filter(v=>v!=='menu');const h=ne
   $('#mBonjour').textContent=`${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} · ${h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir'}`;
   const nom=(ROLE.nom||'').trim().split(/\s+/)[0];$('#mTitre').textContent=nom?`${nom}, que fait-on ?`:'Que voulez-vous faire ?';$('#mAv').textContent=initiales();
   const A=alertes();$('#mDot').hidden=!A.some(a=>a.w);
-  $('#mAl').innerHTML=A.map(a=>`<a class="hm-ac ${a.c}" href="${a.h}"><span>${esc(a.t)}</span><b>${esc(String(a.v))}</b>${esc(a.s)}</a>`).join('');
+  $('#mAl').innerHTML=A.map(a=>`<a class="hm-ac ${a.c}" href="${a.h}"${a.bk?' data-bk="1"':''}><span>${esc(a.t)}</span><b>${esc(String(a.v))}</b>${esc(a.s)}</a>`).join('');
   const old=$('#mListe').dataset.k,k=vs.join();
   $('#mListe').innerHTML=vs.map((v,i)=>{const st=statTuile(v);const bd=st.bd?`<span class="bd">${st.bd} ${st.bdT?st.bdT+(st.bd>1?'s':''):'en retard'}</span>`:'';
     return`<a class="hm-t2" href="#${v}" style="--d:${old===k?0:i*60}ms"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg></span><span class="n">${String(i+1).padStart(2,'0')}</span>${bd}<b>${esc(TUI[v][0])}</b><small>${esc(st.s||TUI[v][1])}</small>${st.p!=null?`<span class="bar" role="img" aria-label="${st.p} %"><i style="width:${old===k?st.p+'%':'0'}" data-p="${st.p}"></i></span>`:''}<span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`}).join('');
@@ -1394,6 +1402,7 @@ $('#mOut').onclick=async()=>{if(await ask('Voulez-vous vous déconnecter ?'))$('
 $('#mFab').onclick=()=>{const o=$('#mFab').getAttribute('aria-expanded')!=='true';$('#mFab').setAttribute('aria-expanded',o);$('#mQa').classList.toggle('on',o)};
 $('#mQa').addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;fermerQa();const f=a.dataset.f;if(f)setTimeout(()=>{const x=$(f);if(x){x.scrollIntoView({behavior:'smooth',block:'center'});x.focus()}},250)});
 addEventListener('hashchange',fermerQa);
+$('#mAl').addEventListener('click',ev=>{if(ev.target.closest('[data-bk]'))setTimeout(()=>{$('#bkExp').scrollIntoView({behavior:'smooth',block:'center'});$('#bkExp').focus({preventScroll:true})},300)});
 $('#mBell').onclick=()=>{$('#mAl').scrollIntoView({behavior:'smooth',block:'center'});$$('#mAl .hm-ac').forEach((x,i)=>x.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:500,delay:i*80}))};
 /* recherche rapide */
 let RES=[],RSel=-1;
@@ -1438,6 +1447,7 @@ function decrire(a){const av=a.avant||{},ap=a.apres||{},d=a.action==='delete'?av
   if(a.collection==='discipline'){if(d.type==='appel')return['Appel',`${clById(d.classeId)?.nom||''} · ${fdate(d.date)} · ${Object.keys(d.st||{}).length} absent(s) ou retard(s)`];return[a.action==='delete'?'Sanction supprimée':'Sanction',`${elNom(d.eleveId)} · ${d.nature||''} · ${d.motif||''}`]}
   if(a.collection==='personnel')return[a.action==='delete'?'Fiche du personnel supprimée':'Fiche du personnel',`${[d.nom,d.postnom,d.prenom].filter(Boolean).join(' ')} · ${d.fonction||''}`];
   if(a.collection==='clotures')return['Clôture des périodes',`Périodes clôturées : ${Object.keys(ap).filter(k=>ap[k]).join(', ')||'aucune'}`];
+  if(a.collection==='config'&&a.doc_id==='sauvegarde')return['Sauvegarde','Sauvegarde complète téléchargée'];
   if(a.collection==='config')return['Paramètres',a.action==='insert'?'Création des paramètres':'Paramètres de l’école modifiés'];
   return[a.action,`${a.collection} ${a.doc_id}`]}
 async function chargerAct(){const z=$('#aListe');z.innerHTML='<p class="mut">Chargement…</p>';
@@ -1571,6 +1581,7 @@ async function demarrer(session){
   appliquerRole();
   db=makeDb();
   try{await db.ready}catch(e){clearTimeout(t0);banner('Connexion à la base impossible : '+e.message+'. Vérifiez la configuration (GUIDE.html, étape 2).');return}
+  db.doc('config/sauvegarde').onSnapshot(s=>{S.sauv=s.exists?s.data():null;S.sauvLu=1;rBk();if(S.view==='menu')render()});
   db.doc('config/fond').onSnapshot(s=>{S.fond=s.exists?(s.data().image||''):'';if(!FOND_NEUF)fondPrev(S.fond);$('#c_fondX').hidden=!S.fond});
   db.doc('config/main').onSnapshot(s=>{S.cfg=s.exists?s.data():null;S.rd.c=1;if(S.view==='parametres'&&!S.dirty)S.draft=null;done()},err);
   db.collection('eleves').onSnapshot(q=>{S.el=q.docs.map(d=>({...d.data(),id:d.id}));S.rd.e=1;done()},err);
