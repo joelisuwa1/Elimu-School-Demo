@@ -158,6 +158,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
 <div class="app">
 <aside class="side">
   <div class="brand"><img id="hLogo" alt="Logo de l'établissement" hidden><div class="bt"><h1 id="hNom">Gestion scolaire</h1><div class="sub" id="hSub">Chargement des données…</div></div></div>
+  <a id="mAide" href="#aide" aria-label="Besoin d’aide" title="Besoin d’aide" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/></svg><i id="mAideP" hidden></i></a>
   <button type="button" id="mOut" aria-label="Se déconnecter" title="Se déconnecter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg></button>
   <nav id="nav" aria-label="Menu principal">
     <a href="#menu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Accueil</span></a>
@@ -172,6 +173,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
     <a href="#activite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Activité</span></a>
     <a href="#personnel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/></svg><span>Personnel</span></a>
     <a href="#parametres"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres</span></a>
+    <a href="#aide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/></svg><span class="l">Besoin d’aide</span><span class="s">Aide</span></a>
   </nav>
   <div class="foot"><span id="hDate"></span><span id="who"></span><a id="versAdmin" href="/admin" hidden>Ouvrir Elimu Admin</a>
 <button class="lnk" id="logout" hidden>Se déconnecter</button></div>
@@ -462,6 +464,19 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
   <div class="card adm"><div class="scroll" id="pListe"><p class="mut">Chargement…</p></div><div class="acts"><button id="pRefresh">Actualiser</button><span class="sm" id="pMsg" style="align-self:center"></span></div></div>
 </section>
 
+<section class="v" id="v-aide" hidden>
+  <h2>Besoin d’aide</h2>
+  <p class="aiInt">Expliquez votre problème : l’équipe d’Elimu School vous répond ici. Vous pouvez aussi écrire à <a href="mailto:contact@elimu-school.com">contact@elimu-school.com</a>.</p>
+  <div class="aiG"><form class="card" id="fAide" autocomplete="off"><h3>Écrire une demande</h3>
+    <label>Sujet<select id="aiS" required><option value="">Choisissez</option><option value="connexion">Connexion et comptes</option><option value="eleves">Élèves et inscriptions</option><option value="paiements">Paiements et reçus</option><option value="notes">Notes et bulletins</option><option value="abonnement">Abonnement</option><option value="autre">Autre</option></select></label>
+    <label>Votre message<textarea id="aiM" rows="6" required minlength="5" maxlength="2000" aria-describedby="aiN" placeholder="Que vouliez-vous faire ? Que s’est-il passé ?"></textarea></label>
+    <p class="aiN" id="aiN">N’écrivez pas de mot de passe ni de nom d’élève.</p>
+    <label class="chk"><input type="checkbox" id="aiU"> Je suis bloqué, je ne peux pas travailler</label>
+    <label>Téléphone ou WhatsApp (facultatif)<input id="aiT" type="tel" autocomplete="tel" maxlength="24" placeholder="+243"></label>
+    <p class="aiN">Elimu School recevra aussi votre nom, votre e-mail, votre rôle, votre école, votre appareil et la page que vous utilisiez.</p>
+    <p class="aiR" id="aiR" role="status"></p><button type="submit" class="pri">Envoyer la demande</button></form>
+  <div class="card"><h3>Mes demandes</h3><div id="aiL"></div></div></div>
+</section>
 <section class="v" id="v-enfants" hidden>
   <h2>Mes enfants</h2>
   <p class="mut" style="margin:-6px 0 16px">Résultats, conduite, absences et paiements de vos enfants. Consultation seulement : pour toute correction, adressez-vous à l'école.</p>
@@ -692,7 +707,7 @@ td.n{white-space:nowrap}
   </div>
   <div class="acts"><button class="pri" type="submit">Se connecter</button></div>
   <p class="sm" id="lgMsg" style="color:#ff9c8f;margin:8px 0 0;min-height:1em;text-align:center"></p>
-  <p class="mut sm" style="text-align:center;margin:4px 0 0">Mot de passe oublié ? Adressez-vous à l'administration de l'école.</p>
+  <p class="mut sm" style="text-align:center;margin:4px 0 0">Mot de passe oublié ? Adressez-vous à l'administration de l'école.<br>Un problème pour vous connecter ? <a class="lgA" href="mailto:contact@elimu-school.com?subject=Besoin%20d%27aide%20pour%20se%20connecter">contact@elimu-school.com</a></p>
 <p class="lgF"><button type="button" data-film>Découvrir Elimu School en vidéo</button></p><p class="lgD">Votre école n’est pas encore cliente ?<br><a href="mailto:contact@elimu-school.com?subject=Demande%20de%20d%C3%A9monstration%20Elimu%20School">Demander une démonstration</a></p></form></div>
 <div class="ov" id="ovAucun" hidden><div class="card"><img src="marque/elimu-logo-couleur.svg" alt="Elimu School" width="140" height="36" style="display:block;height:36px;width:auto;margin-bottom:18px"><h2>Compte en attente</h2><p>Votre compte existe mais n'a pas encore de rôle. Demandez au responsable de l'école de vous en attribuer un (menu Personnel), puis reconnectez-vous.</p><div class="acts"><button class="pri" id="aucunOut">Retour à la connexion</button></div></div></div>
 <div class="ov" id="ovSetup" hidden><form class="card" id="fSetup">
@@ -832,6 +847,7 @@ const appr=p=>p==null?'':p>=80?'Excellent':p>=70?'Très bien':p>=60?'Bien':p>=50
 const pc=p=>p==null?'—':p.toFixed(1).replace('.',',')+' %';
 
 /* ---------- vues ---------- */
+let AIDES=[],PAGEAV='';
 let ROLE={role:'admin',classes:[]},MOI='',ECOLE=null,SUPER=false;
 function attente(t,m){const o=$('#ovAucun');o.querySelector('h2').textContent=t;o.querySelector('p').textContent=m;o.hidden=false}
 const VUES={admin:['menu','accueil','inscriptions','minerval','bulletins','discipline','examens','rapports','activite','personnel','parametres'],
@@ -842,6 +858,7 @@ const VUES={admin:['menu','accueil','inscriptions','minerval','bulletins','disci
   secretaire:['menu','inscriptions','examens','personnel'],
   titulaire:['menu','bulletins','discipline'],
   professeur:['menu','bulletins'],parent:['enfants'],aucun:['accueil']};
+Object.keys(VUES).forEach(k=>{if(!['parent','aucun'].includes(k))VUES[k].push('aide')});
 const ROLES_FR={aucun:'Sans rôle',admin:'Administrateur',directeur:'Chef d\u2019établissement (lecture)',etudes:'Directeur des études',discipline:'Directeur de discipline',caisse:'Économe / Caisse',secretaire:'Secrétaire',titulaire:'Titulaire de classe',professeur:'Professeur',parent:'Parent / tuteur'};
 /* qui peut écrire quoi (même règle que dans la base de données) */
 const ECR={etudes:['notes','conduite','resultats','clotures'],discipline:['discipline','conduite'],caisse:['eleves','paiements'],secretaire:['eleves','personnel','resultats'],titulaire:['notes','conduite','discipline'],professeur:['notes']};
@@ -865,12 +882,12 @@ async function saveDoc(c,id,d){try{await db.doc(c+'/'+id).set(d);return true}cat
 async function saveCond(e,k,v){const d=structuredClone(S.conduite[e.id]||{});d.classeId=e.classeId;d.c={...(d.c||{}),[k]:v};S.conduite[e.id]=d;return saveDoc('conduite',e.id,d)}
 async function saveRes(e,patch){const d={...structuredClone(S.resultats[e.id]||{}),...patch,classeId:e.classeId};S.resultats[e.id]=d;return saveDoc('resultats',e.id,d)}
 function appliquerRole(){const r=ROLE.role;document.body.classList.toggle('lecture',r==='directeur');$$('[data-ecr]').forEach(x=>x.classList.toggle('no-ecr',!ecr(x.dataset.ecr)));document.body.classList.toggle('non-admin',r!=='admin');
-  $$('#nav a').forEach(a=>a.hidden=!(VUES[r]||[]).includes(a.getAttribute('href').slice(1)));go()}
+  $$('#nav a').forEach(a=>a.hidden=!(VUES[r]||[]).includes(a.getAttribute('href').slice(1)));$('#mAide').hidden=!(VUES[r]||[]).includes('aide');go()}
 $$('#nav a').forEach(a=>{a.dataset.t=(a.querySelector('span.l')||a.querySelector('span'))?.textContent||''});
 function initEcole(){const n=(S.cfg?.ecole||'M').trim();document.querySelector('.brand').dataset.i=n[0].toUpperCase()}
-function go(){let v=location.hash.slice(1);const ok=VUES[ROLE.role]||VUES.admin;if(!ok.includes(v))v=ok[0];S.view=v;try{rCom()}catch{}try{initEcole()}catch{}
+function go(){let v=location.hash.slice(1);const ok=VUES[ROLE.role]||VUES.admin;if(!ok.includes(v))v=ok[0];if(S.view&&S.view!=='aide')PAGEAV=S.view;S.view=v;if(v==='aide'){rAide();chargerAide()}try{rCom()}catch{}try{initEcole()}catch{}
   if(v==='activite'&&sb)chargerAct();if(v==='enfants'&&sb)chargerAbs();if(v==='personnel'&&sb&&ROLE.role==='admin'){chargerPers();chargerInv()}if(v==='ecoles'&&sb&&SUPER)chargerEcoles();
-  $$('section.v').forEach(s=>s.hidden=s.id!=='v-'+v);document.body.classList.toggle('sur-accueil',v==='menu');document.body.classList.toggle('rail',v==='menu');$('#logout')?.setAttribute('title','Se déconnecter');$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
+  $$('section.v').forEach(s=>s.hidden=s.id!=='v-'+v);document.body.classList.toggle('sur-accueil',v==='menu');document.body.classList.toggle('rail',v==='menu');$('#logout')?.setAttribute('title','Se déconnecter');$('#mAide').toggleAttribute('aria-current',v==='aide');$$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
   if(v==='parametres'&&!S.dirty)S.draft=null;render()}
 addEventListener('hashchange',go);
 
@@ -1350,8 +1367,8 @@ $('#c_fondX').onclick=async()=>{if(!db||!await ask('Revenir au fond par défaut 
   try{await db.doc('config/fond').set({image:''});S.fond='';fondPrev('');$('#c_fondX').hidden=true;$('#c_fondMsg').textContent='Fond par défaut rétabli.'}catch(e){$('#c_fondMsg').textContent='Échec : '+e.message}};
 
 /* accueil en zigzag */
-const ICO={ecoles:'<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/>',enfants:'<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M14 20c0-2.6 1.4-4.6 3-4.6s3.5 2 3.5 4.6"/>',discipline:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',examens:'<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/>',rapports:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',accueil:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',inscriptions:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>',minerval:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/>',bulletins:'<path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',activite:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',personnel:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',parametres:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
-const TUI={ecoles:['Écoles','Écoles clientes, comptes et abonnements'],enfants:['Mes enfants','Résultats, absences, paiements'],accueil:['Tableau de bord','Chiffres clés et retards de paiement'],inscriptions:['Inscriptions','Nouveaux élèves et fiches'],minerval:['Minerval','Paiements, reçus et situation'],bulletins:['Bulletins','Notes, résultats et bulletins'],activite:['Activité','Qui a fait quoi, et quand'],personnel:['Personnel','Fiches du personnel et comptes'],discipline:['Discipline','Appel, retards, sanctions, conduite'],examens:['Examens nationaux','ENAFEP, TENASOSP, EXETAT'],rapports:['Rapports','Effectifs, réussite, discipline'],parametres:['Paramètres','École, classes, minerval et cours']};
+const ICO={aide:'<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/>',ecoles:'<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/>',enfants:'<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M14 20c0-2.6 1.4-4.6 3-4.6s3.5 2 3.5 4.6"/>',discipline:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',examens:'<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/>',rapports:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',accueil:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',inscriptions:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>',minerval:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/>',bulletins:'<path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',activite:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',personnel:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',parametres:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
+const TUI={aide:['Besoin d’aide','Écrire à Elimu School'],ecoles:['Écoles','Écoles clientes, comptes et abonnements'],enfants:['Mes enfants','Résultats, absences, paiements'],accueil:['Tableau de bord','Chiffres clés et retards de paiement'],inscriptions:['Inscriptions','Nouveaux élèves et fiches'],minerval:['Minerval','Paiements, reçus et situation'],bulletins:['Bulletins','Notes, résultats et bulletins'],activite:['Activité','Qui a fait quoi, et quand'],personnel:['Personnel','Fiches du personnel et comptes'],discipline:['Discipline','Appel, retards, sanctions, conduite'],examens:['Examens nationaux','ENAFEP, TENASOSP, EXETAT'],rapports:['Rapports','Effectifs, réussite, discipline'],parametres:['Paramètres','École, classes, minerval et cours']};
 const ICQ={pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',ins:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>',app:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',not:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 function initiales(){const n=String(ROLE.nom||ROLE.email||'').split('@')[0].replace(/[._-]+/g,' ').trim().split(/\s+/);return((n[0]||'M')[0]+(n[1]?.[0]||'')).toUpperCase()}
 function alertes(){const A=[],t=today(),dow=new Date().getDay();
@@ -1364,6 +1381,7 @@ function alertes(){const A=[],t=today(),dow=new Date().getDay();
   if(VUES[ROLE.role]?.includes('inscriptions')){const N=S.el.filter(e=>(e.dateInscr||'').slice(0,7)===t.slice(0,7)).length;A.push({c:'b',t:'Inscriptions du mois',v:N,s:`sur ${S.el.length} élève${S.el.length>1?'s':''}`,h:'#inscriptions'})}
   if(VUES[ROLE.role]?.includes('bulletins')){const C=mesClasses();const k=[...COLS].reverse().find(([k])=>!/S|TG/.test(k)&&S.el.some(e=>C.some(c=>c.id===e.classeId)&&Object.values(S.no[e.id]?.n||{}).some(x=>x?.[k]!=null&&x[k]!=='')))?.[0];
     if(k){const E=S.el.filter(e=>C.some(c=>c.id===e.classeId));const ok=E.filter(e=>Object.values(S.no[e.id]?.n||{}).some(x=>x?.[k]!=null&&x[k]!=='')).length;A.push({c:ok<E.length?'o':'v',t:`Notes ${k}`,v:`${ok}/${E.length}`,s:'élèves avec des notes',h:'#bulletins',w:ok<E.length})}}
+  {const n=AIDES.filter(a=>a.nouveau).length;if(n)A.unshift({c:'b',t:'Elimu School a répondu',v:n,s:n>1?'réponses à lire':'réponse à lire',h:'#aide',w:1})}
   if(!A.length)A.push({c:'v',t:'Aujourd\u2019hui',v:'Rien d\u2019urgent',s:'bonne journée !',h:'#'+((VUES[ROLE.role]||[]).find(v=>v!=='menu')||'menu')});
   return A}
 function statTuile(v){const E=S.el,pay=S.pa.reduce((a,p)=>a+num(p.montant),0),tot=E.reduce((a,e)=>a+etat(e).frais,0),pc_=tot?Math.min(100,Math.round(pay/tot*100)):0;const t=today();
@@ -1377,7 +1395,7 @@ function statTuile(v){const E=S.el,pay=S.pa.reduce((a,p)=>a+num(p.montant),0),to
     case'personnel':{const n=Object.keys(S.personnel).length;return{s:n?`${n} fiche${n>1?'s':''}`:''}}
     case'parametres':return{s:S.cfg?.annee?`Année ${S.cfg.annee}`:''};
   }return{}}
-function rMenu(){const vs=(VUES[ROLE.role]||[]).filter(v=>v!=='menu');const h=new Date().getHours();
+function rMenu(){const vs=(VUES[ROLE.role]||[]).filter(v=>v!=='menu'&&v!=='aide');const h=new Date().getHours();
   $('#mBonjour').textContent=`${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} · ${h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir'}`;
   const nom=(ROLE.nom||'').trim().split(/\s+/)[0];$('#mTitre').textContent=nom?`${nom}, que fait-on ?`:'Que voulez-vous faire ?';$('#mAv').textContent=initiales();
   const A=alertes();$('#mDot').hidden=!A.some(a=>a.w);
@@ -1537,7 +1555,7 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 /* ---------- nouvelle version disponible ----------
    Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
-const VERSION=2;
+const VERSION=3;
 (()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
   try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
   const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
@@ -1578,6 +1596,25 @@ function rAbo(){const b=$('#aboBar'),d=ROLE.role==='admin'&&!SUPER&&ABO&&ABO.abo
   if(d){const n=Math.max(0,Math.round((Date.parse(ABO.abo_ferme)-Date.parse(today()))/864e5));
     $('#aboTxt').textContent=`L’abonnement de votre école est terminé depuis le ${fdate(ABO.abo_fin)}. L’accès sera fermé le ${fdate(ABO.abo_ferme)}${n>0?` (dans ${jrs(n)})`:''}.`}
   if(S.view==='menu')render()}
+/* besoin d'aide : demandes du personnel à Elimu School */
+const AI_S={connexion:'Connexion et comptes',eleves:'Élèves et inscriptions',paiements:'Paiements et reçus',notes:'Notes et bulletins',abonnement:'Abonnement',autre:'Autre'},AI_E={envoyee:'Envoyée',en_cours:'En cours',resolue:'Résolue'};
+const aiDate=d=>new Date(d).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kinshasa'}),aiVues=new Set();
+async function chargerAide(){if(!sb||(!ECOLE&&!window.__DEMO)||!(VUES[ROLE.role]||[]).includes('aide'))return;if(!window.__DEMO)try{const{data,error}=await sb.rpc('mes_aides');if(error){if(S.view==='aide'&&!AIDES.length)$('#aiL').innerHTML='<p class="mut">Vos demandes n’ont pas pu être chargées. Vérifiez votre connexion Internet.</p>';return}AIDES=Array.isArray(data)?data:[]}catch{return}
+  pastAide();if(S.view==='aide')rAide();else if(S.view==='menu')render()}
+function pastAide(){const n=AIDES.some(a=>a.nouveau);$('#mAideP').hidden=!n;$('#mAide').setAttribute('aria-label',n?'Besoin d’aide, nouvelle réponse':'Besoin d’aide')}
+function rAide(){const L=$('#aiL');if(L.contains(document.activeElement)&&document.activeElement.value)return; /* ne pas effacer une réponse en cours d'écriture */
+  const ouv=new Set([...L.querySelectorAll('details[open]')].map(d=>d.dataset.id));
+  L.innerHTML=AIDES.length?AIDES.map((a,i)=>`<details data-id="${a.id}" ${ouv.has(String(a.id))||a.nouveau||(!ouv.size&&i===0)?'open':''}><summary><b>${esc(AI_S[a.sujet]||a.sujet)}</b><span class="aiE ${a.statut}">${AI_E[a.statut]||''}</span>${a.nouveau?'<span class="aiV">Nouvelle réponse</span>':''}</summary>${(a.messages||[]).map(m=>`<div class="aiB${m.support?' su':''}"><span>${m.support?'Elimu School':'Vous'}, ${esc(aiDate(m.le))}</span><p>${esc(m.texte)}</p></div>`).join('')}<form data-rep="${a.id}"><label>${a.statut==='resolue'?'Le problème revient ? Écrivez-nous':'Ajouter un message'}<textarea rows="2" maxlength="2000" required></textarea></label><button type="submit">Envoyer</button></form></details>`).join(''):'<p class="mut">Aucune demande pour le moment.</p>';
+  AIDES.filter(a=>a.nouveau&&!aiVues.has(a.id+a.maj_le)).forEach(a=>{aiVues.add(a.id+a.maj_le);Promise.resolve(sb.rpc('lire_aide',{p_id:a.id})).then(x=>{if(!x?.error){a.nouveau=false;pastAide()}}).catch(()=>{})})}
+const aiEch=x=>x?.code==='P0001'?x.message:'La demande n’est pas partie. Vérifiez votre connexion Internet, ou écrivez à '+CONTACT+'.';
+$('#fAide').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.pri'),m=$('#aiR'),t=$('#aiM').value.trim();m.className='aiR';if(t.length<5){m.classList.add('non');m.textContent='Expliquez votre problème en quelques mots.';return}
+  b.disabled=true;m.textContent='Envoi…';try{let ok;if(window.__DEMO){AIDES.unshift({id:Date.now(),sujet:$('#aiS').value,statut:'envoyee',messages:[{support:false,texte:t,le:new Date().toISOString()}]});ok='Démonstration : la demande est affichée ici, mais rien n’a été envoyé.'}
+    else{const{error}=await sb.rpc('demander_aide',{p_sujet:$('#aiS').value,p_message:t,p_urgent:$('#aiU').checked,p_telephone:$('#aiT').value.trim()||null,p_page:PAGEAV||null,p_appareil:APPAREIL,p_version:VERSION});if(error)throw error;ok='Demande envoyée. La réponse arrivera ici et à l’accueil.'}
+    m.textContent=ok;const tel=$('#aiT').value;e.target.reset();$('#aiT').value=tel;await chargerAide()}
+  catch(x){m.classList.add('non');m.textContent=aiEch(x)}b.disabled=false});
+$('#aiL').addEventListener('submit',async e=>{const f=e.target,id=+f.dataset.rep;if(!id)return;e.preventDefault();const z=f.querySelector('textarea'),b=f.querySelector('button'),t=z.value.trim();if(!t)return;b.disabled=true;
+  try{if(window.__DEMO)AIDES.find(a=>a.id===id).messages.push({support:false,texte:t,le:new Date().toISOString()});else{const{error}=await sb.rpc('ajouter_message_aide',{p_id:id,p_message:t});if(error)throw error}z.value='';await chargerAide()}
+  catch(x){b.disabled=false;let p=f.querySelector('.non');if(!p){p=document.createElement('p');p.className='aiR non';f.append(p)}p.textContent=aiEch(x)}});
 /* erreurs signalées à Elimu School : détail technique seulement, sans nom, montant ni e-mail (la base refait le nettoyage) */
 const SIG=new Map();let sigN=0;
 const APPAREIL=(()=>{const u=navigator.userAgent,ip=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),an=/Android/.test(u),t=ip||(an&&!/Mobile/.test(u))?'Tablette':/iPhone|Mobile/.test(u)?'Téléphone':'Ordinateur',o=ip?'iPad':an?'Android':/iPhone/.test(u)?'iPhone':/Windows/.test(u)?'Windows':/Macintosh/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Autre',m=u.match(/(Edg|OPR|SamsungBrowser|Firefox|FxiOS|CriOS|Chrome)[A-Za-z]*\/(\d{1,3})/)||(/Safari/.test(u)?u.match(/(Version)\/(\d{1,3})/):null),n={Edg:'Edge',OPR:'Opera',SamsungBrowser:'Samsung',Firefox:'Firefox',FxiOS:'Firefox',CriOS:'Chrome',Chrome:'Chrome',Version:'Safari'};
@@ -1615,7 +1652,7 @@ async function demarrer(session){
   if(!await veille())return;
   vitrine();
   appliquerRole();
-  rAbo();surveiller();chargerCom();if(!SUPER)Promise.resolve(sb.rpc('noter_connexion')).catch(()=>{});setInterval(()=>{if(!document.hidden)chargerCom()},3e5);
+  rAbo();surveiller();chargerCom();if(!SUPER)Promise.resolve(sb.rpc('noter_connexion')).catch(()=>{});chargerAide();setInterval(()=>{if(!document.hidden){chargerCom();chargerAide()}},3e5);
   db=makeDb();
   try{await db.ready}catch(e){clearTimeout(t0);banner('Connexion à la base impossible : '+e.message+'. Vérifiez la configuration (GUIDE.html, étape 2).');return}
   db.doc('config/sauvegarde').onSnapshot(s=>{S.sauv=s.exists?s.data():null;S.sauvLu=1;rBk();if(S.view==='menu')render()});
@@ -1652,7 +1689,7 @@ $('#fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const m=$(
 $('#logout').onclick=$('#aucunOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 (async()=>{
   if(!CFG.url||!CFG.cle||!window.supabase){setup();return}
-  try{sb=supabase.createClient(CFG.url,CFG.cle);const appel=sb.rpc.bind(sb);sb.rpc=(n,a)=>Promise.resolve(appel(n,a)).then(r=>{if(r?.error&&!['signaler_erreur','noter_connexion','mes_communiques'].includes(n))signaler('fonction',{code:r.error.code,message:n+' : '+r.error.message});return r})}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
+  try{sb=supabase.createClient(CFG.url,CFG.cle);const appel=sb.rpc.bind(sb);sb.rpc=(n,a)=>Promise.resolve(appel(n,a)).then(r=>{if(r?.error&&!['signaler_erreur','noter_connexion','mes_communiques','mes_aides','lire_aide'].includes(n))signaler('fonction',{code:r.error.code,message:n+' : '+r.error.message});return r})}catch(e){setup();$('#suMsg').textContent='Configuration invalide : '+e.message;return}
   const{data:{session}}=await sb.auth.getSession();
   if(!session){clearTimeout(t0);$('#hSub').textContent='Connexion requise';if(innerWidth<=900)document.querySelector('.hz').setAttribute('viewBox','225 0 390 768');$('#ovLogin').hidden=false;marqueLogin();$('#lg_mail').focus();try{const f=JSON.parse(sessionStorage.getItem('elimu_ferme')||'null');if(f){sessionStorage.removeItem('elimu_ferme');const[t,m]=msgFerme(f[0],f[1]||'suspendue');$('#lgMsg').textContent=t+'. '+m}if(sessionStorage.getItem('elimu_veille')){sessionStorage.removeItem('elimu_veille');$('#lgMsg').textContent='Vous avez été déconnecté après 30 minutes sans activité. Reconnectez-vous.'}}catch{}return}
   demarrer(session);
@@ -1971,6 +2008,25 @@ html body #comTous{display:block;margin:18px 0 0;min-height:44px;padding:0;backg
 #comL{list-style:none;margin:12px 0 0;padding:0}#comL li{padding:14px 0;border-top:1px solid light-dark(#C6D6F0,#2B4A80)}#comL b{display:block;font-size:17px}#comL span{font-size:14px;color:light-dark(#41587F,#C6D6F0)}#comL p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
 @media(max-width:700px){#com{flex-direction:column;align-items:stretch;padding:18px}}
 @media print{#com,#comTous{display:none!important}}
+
+/* ===== besoin d'aide ===== */
+html body #fLogin a.lgA{display:inline-block!important;white-space:nowrap;color:light-dark(#1D5FD1,#DCE8FB);width:auto;padding:0;margin:0;min-height:0;font-weight:700}
+.aiInt{max-width:70ch;margin:4px 0 18px;font-size:16px;line-height:1.55;color:light-dark(#41587F,#C6D6F0)}.aiInt a{color:light-dark(#1D5FD1,#DCE8FB);font-weight:700}
+.aiG{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}.aiG .card{margin:0}#fAide{display:grid;gap:14px}#fAide h3,.aiG h3{margin:0}
+#v-aide textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1px solid #7E97C2;border-radius:12px;font:inherit;font-size:16px;font-weight:400;line-height:1.5;resize:vertical;background:light-dark(#fff,#0B2452);color:inherit}
+.aiN{margin:0;font-size:14px;line-height:1.5;color:light-dark(#41587F,#C6D6F0)}.aiR{margin:0;font-size:15px;font-weight:600}.aiR:empty{display:none}.aiR.non{color:light-dark(#96201A,#FFB4AD)}
+#aiL details{border-top:1px solid light-dark(#C6D6F0,#2B4A80);padding:6px 0}#aiL details:first-child{border-top:0}#aiL summary{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;min-height:48px;cursor:pointer;font-size:16px}#aiL summary::-webkit-details-marker{display:none}#aiL summary::after{content:"";margin-left:auto;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}#aiL details[open] summary::after{transform:rotate(-135deg)}
+.aiE{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600}.aiE::before{content:"";width:9px;height:9px;border-radius:50%;background:#1D5FD1}.aiE.en_cours::before{background:#FFB81C}.aiE.resolue::before{background:#1E8A4C}.aiV{font-size:14px;font-weight:700;color:light-dark(#1D5FD1,#DCE8FB)}
+.aiB{max-width:88%;width:fit-content;margin:8px 0;padding:10px 14px;border-radius:12px;background:light-dark(#EEF4FE,#0B2452)}.aiB.su{background:light-dark(#DCE8FB,#1B438C);margin-left:auto}.aiB span{font-size:13px;color:light-dark(#41587F,#C6D6F0)}.aiB p{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
+#aiL form{display:grid;gap:10px;margin:12px 0 14px}#aiL form button{justify-self:start}
+/* « Besoin d'aide » à part : en bas du menu, jamais dans les tuiles de l'accueil */
+@media(min-width:901px){html body #nav{flex:1 0 auto;display:flex;flex-direction:column}html body.rail #nav{align-items:center}html body #nav a[href="#aide"]{margin-top:auto}html body #nav a[href="#aide"]:not([aria-current=page]){border:1px solid rgb(220 232 251/.38)}html body .side .foot{margin-top:14px}}
+#mAide{display:none}
+@media(max-width:900px){html body #nav a[href="#aide"]{display:none}
+#mAide:not([hidden]){display:grid;place-items:center;position:relative;margin-left:auto;flex:none;width:44px;height:44px;border-radius:14px;border:1px solid rgba(220,232,251,.35);background:rgba(255,255,255,.08);color:#DCE8FB}#mAide svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mAide[aria-current]{background:#1D5FD1;border-color:#1D5FD1;color:#fff}#mAide:not([hidden])+#mOut{margin-left:0}#mAide:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#mAideP:not([hidden]){position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#FFB81C;border:2px solid #0F2F66}}
+@media(min-width:901px) and (max-height:860px){html body .side{padding-top:12px;padding-bottom:12px;gap:8px}html body #nav{gap:1px}html body #nav a,html body.rail #nav a{min-height:0;height:clamp(33px,5.2vh,44px);padding-top:0;padding-bottom:0}html body .side .foot{margin-top:8px;padding-top:8px;gap:1px}html body .side .foot button,html body .side .foot a{min-height:28px;padding-top:2px;padding-bottom:2px}}
+@media(max-width:900px){.aiG{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
