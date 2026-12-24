@@ -631,7 +631,7 @@ section.v{gap:20px}
 .cls{padding:10px 0}
 /* mobile */
 @media(max-width:900px){
-  .app{grid-template-columns:minmax(0,1fr)}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   .side{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;align-items:center;padding:10px 14px;gap:10px}
   .brand h1{font-size:18px}#hLogo{width:42px;height:42px;border-radius:11px}
   .side .foot{display:none}
@@ -652,6 +652,8 @@ td.n{white-space:nowrap}
 #dlg{position:fixed;inset:0;background:rgb(0 0 0/.5);display:grid;place-items:center;padding:16px;z-index:9}
 #dlg .card{max-width:460px;width:100%}
 </style>
+<div id="maj" role="status" hidden><div><b id="majT"></b><p id="majP"></p></div><div class="acts"><button type="button" class="pri" id="majOui">Mettre à jour</button><button type="button" id="majNon">Plus tard</button></div></div>
+<div id="majOk" role="status" hidden>Elimu School est à jour.</div>
 <div id="veille" role="alertdialog" aria-labelledby="veilleT" hidden><div class="card"><h2 id="veilleT">Êtes-vous toujours là ?</h2><p>Pour protéger les données de l’école, vous serez déconnecté dans <b><span id="veilleS">60</span> secondes</b>.</p><div class="acts"><button type="button" class="pri" id="veilleOk">Rester connecté</button></div></div></div>
 <div id="dlg" hidden><div class="card"><p id="dlgT" style="margin-top:0"></p><label id="dlgL" hidden><span id="dlgLT">Raison</span><textarea id="dlgM" rows="3" maxlength="300"></textarea></label><p class="sm" id="dlgE" role="alert" style="margin:6px 0 0"></p><div class="acts"><button class="pri" id="dlgOk">Confirmer</button><button id="dlgNo">Annuler</button></div></div></div>
 
@@ -1564,6 +1566,27 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
     av=r<=pre;b.hidden=!av;if(av)$('#veilleS').textContent=Math.ceil(r/1000)};
   const iv=setInterval(tic,1000);document.addEventListener('visibilitychange',tic);
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
+/* ---------- nouvelle version disponible ----------
+   Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
+const VERSION=1;
+(()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
+  try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
+  const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
+  /* saisies non enregistrées : champs remplis dans un formulaire, ou paramètres modifiés */
+  document.addEventListener('input',e=>{if(e.isTrusted&&e.target.closest?.('form')&&!e.target.closest('#fLogin'))touche.add(e.target)},true);
+  document.addEventListener('submit',e=>{const f=e.target;setTimeout(()=>{if(!/Échec/i.test(f.textContent))touche.forEach(x=>f.contains(x)&&touche.delete(x))},3000)},true);
+  const saisie=()=>S.dirty||[...touche].some(x=>x.isConnected&&x.type!=='checkbox'&&String(x.value||'').trim()!=='');
+  const voir=()=>{if(!info||occupe)return;const t=tard();b.hidden=!info.importante&&t.n===info.n&&Date.now()<t.j;if(b.hidden)return;
+    $('#majT').textContent=info.importante?'Mise à jour importante':'Une nouvelle version est disponible';$('#majP').textContent=info.texte||'';$('#majP').hidden=!info.texte;$('#majNon').hidden=!!info.importante;b.classList.toggle('imp',!!info.importante)};
+  const verifier=async()=>{if(document.hidden||Date.now()-dern<60000&&dern){voir();return}dern=Date.now();
+    try{const q=await fetch('/version.json',{cache:'no-store'});if(!q.ok)return;const L=(await q.json()).versions||[],N=L.filter(v=>v.n>VERSION).sort((a,b)=>b.n-a.n);
+      if(N.length){info={n:N[0].n,texte:N[0].texte,importante:N.some(v=>v.importante)};voir()}}catch{}};
+  $('#majNon').onclick=()=>{try{localStorage.setItem(K,JSON.stringify({n:info.n,j:Date.now()+36e5}))}catch{}b.hidden=true};
+  $('#majOui').onclick=async()=>{if(saisie()&&!await ask('Vous avez peut-être une saisie non enregistrée. Si vous mettez à jour maintenant, elle sera perdue. Mettre à jour quand même ?'))return;
+    occupe=true;$('#majOui').disabled=true;$('#majOui').textContent='Mise à jour…';document.activeElement?.blur();try{sessionStorage.setItem(K,'1')}catch{}
+    try{const g=await navigator.serviceWorker?.getRegistration();g&&g.update().catch(()=>{})}catch{}
+    setTimeout(()=>location.reload(),1200)};
+  setTimeout(verifier,4000);setInterval(verifier,6e5);setInterval(voir,60000);document.addEventListener('visibilitychange',verifier)})();
 async function demarrer(session){
   $('#ovLogin').hidden=true;$('#who').textContent=session.user.email;$('#logout').hidden=false;MOI=session.user.id;
   const{data:r,error:re}=await sb.from('roles').select('*').eq('user_id',MOI).maybeSingle();
@@ -1907,6 +1930,15 @@ html:root body #ovLogin .lgF button{width:auto;min-height:44px;padding:0 8px;bor
 #dmListe .acts{margin-top:10px}.dmF{margin-top:10px}.dmF summary{cursor:pointer;font-weight:700;padding:8px 0}
 #dlgM{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid light-dark(#7E97C2,#5C7AB3);background:light-dark(#fff,#0B2149);color:inherit}#dlgE{color:light-dark(#96201A,#FF9C8F)}
 #veille{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgb(6 18 44/.72)}#veille[hidden]{display:none}#veille .card{max-width:440px;margin:0}
+
+/* ===== nouvelle version ===== */
+#maj,#majOk{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:24px;background:light-dark(#fff,#16386F);color:light-dark(#0F2F66,#EAF1FD);border:1px solid light-dark(#C6D6F0,#5C7AB3);border-radius:16px;box-shadow:0 18px 50px rgb(6 18 44/.42)}
+#maj{display:flex;align-items:center;gap:20px 28px;width:max-content;max-width:min(680px,calc(100vw - 32px));padding:16px 18px 16px 22px}#maj[hidden],#majOk[hidden]{display:none}
+#maj p{margin:2px 0 0;font-size:15px;line-height:1.45;color:light-dark(#41587F,#C6D6F0)}#maj p[hidden]{display:none}#maj b{font-size:16px}#maj .acts{display:flex;gap:10px;flex:none;margin:0}
+html body #maj button{min-height:44px;white-space:nowrap}html body #majOui{background:#1D5FD1;color:#fff;border:0}html body #majNon{background:transparent;color:inherit;border:1px solid light-dark(#7E97C2,#7E97C2)}
+#majOk{padding:14px 22px;font-weight:700}
+@media(max-width:760px){#maj,#majOk{bottom:calc(92px + env(safe-area-inset-bottom))}#maj{width:calc(100vw - 32px);flex-direction:column;align-items:stretch;padding:16px}#maj .acts button{flex:1}#majOk{width:max-content}}
+@media print{#maj,#majOk{display:none!important}}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
