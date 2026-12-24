@@ -166,6 +166,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
     <a href="#inscriptions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/></svg><span>Inscriptions</span></a>
     <a href="#minerval"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/></svg><span>Minerval</span></a>
     <a href="#bulletins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span>Bulletins</span></a>
+    <a href="#resultats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/></svg><span>Résultats</span></a>
     <a href="#enfants"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M14 20c0-2.6 1.4-4.6 3-4.6s3.5 2 3.5 4.6"/></svg><span>Mes enfants</span></a>
     <a href="#discipline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Discipline</span></a>
     <a href="#examens"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/></svg><span>Examens</span></a>
@@ -481,6 +482,11 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
     <p class="aiN">Elimu School recevra aussi votre nom, votre e-mail, votre rôle, votre école, votre appareil et la page que vous utilisiez.</p>
     <p class="aiR" id="aiR" role="status"></p><button type="submit" class="pri">Envoyer la demande</button></form>
   <div class="card"><h3>Mes demandes</h3><div id="aiL"></div></div></div>
+</section>
+<section class="v" id="v-resultats" hidden>
+  <div class="reH"><div><h2>Résultats</h2><p class="mut" id="reSous"></p></div><label>Période<select id="reCol"></select></label></div>
+  <div id="reTout"><div class="kpis" id="reKpi"></div><div class="card"><h3>Toutes les classes</h3><div id="reCl"></div></div></div>
+  <div id="reUne" hidden></div>
 </section>
 <section class="v" id="v-enfants" hidden>
   <h2>Mes enfants</h2>
@@ -854,19 +860,25 @@ const tagEt=k=>k==='solde'?'<span class="tag t-ok">Soldé</span>':k==='ajour'?'<
 
 /* ---------- calculs notes ---------- */
 const COLS=[['P1','1re P.',1],['P2','2e P.',1],['E1','Exam. 1',2],['S1','Sem. 1',4],['P3','3e P.',1],['P4','4e P.',1],['E2','Exam. 2',2],['S2','Sem. 2',4],['TG','Total gén.',8]];
-function bilan(e){const c=clById(e.classeId);const cours=c?.cours||[];const n=S.no[e.id]?.n||{};const T={},M={};let any={};
-  for(const[k,, f]of COLS){T[k]=0;M[k]=0}
-  const lignes=cours.map(co=>{const m=num(co.max);const v=n[co.nom]||{};const L={};
-    for(const k of['P1','P2','E1','P3','P4','E2']){L[k]=v[k]===''||v[k]==null?null:num(v[k]);if(L[k]!=null)any[k]=1}
-    L.S1=['P1','P2','E1'].some(k=>L[k]!=null)?(L.P1||0)+(L.P2||0)+(L.E1||0):null;
-    L.S2=['P3','P4','E2'].some(k=>L[k]!=null)?(L.P3||0)+(L.P4||0)+(L.E2||0):null;
-    L.TG=L.S1!=null||L.S2!=null?(L.S1||0)+(L.S2||0):null;
-    for(const[k,,f]of COLS){T[k]+=L[k]||0;M[k]+=m*f}
-    return{co,m,L}});
-  any.S1=any.P1||any.P2||any.E1;any.S2=any.P3||any.P4||any.E2;any.TG=any.S1||any.S2;
-  const P={};for(const[k]of COLS)P[k]=any[k]&&M[k]?T[k]/M[k]*100:null;
-  return{lignes,T,M,P,any}}
-function places(classeId,col){const L=S.el.filter(e=>e.classeId===classeId).map(e=>({e,p:bilan(e).P[col]})).filter(x=>x.p!=null).sort((a,b)=>b.p-a.p);const r={};L.forEach((x,i)=>{r[x.e.id]=i>0&&Math.abs(x.p-L[i-1].p)<1e-9?r[L[i-1].e.id]:i+1});return{r,n:L.length}}
+/* périodes qui composent un semestre ou le total */
+const COMP={S1:['P1','P2','E1'],S2:['P3','P4','E2'],TG:['P1','P2','E1','P3','P4','E2']},baseDe=k=>COMP[k]||[k];
+/* cours sans aucun point dans toute la classe pour une période clôturée : il n'a pas été évalué, il ne compte pas */
+const NEV={m:new Map()};
+function nonEval(cid,k,nom){if(!verr(k))return false;if(ROLE.role==='parent')return true;if(NEV.n!==S.no||NEV.c!==S.clot||NEV.t!==S.tous){NEV.n=S.no;NEV.c=S.clot;NEV.t=S.tous;NEV.m.clear()}
+  const q=cid+'|'+k+'|'+nom;if(!NEV.m.has(q))NEV.m.set(q,!S.tous.some(e=>{if(e.classeId!==cid)return false;const v=S.no[e.id]?.n?.[nom]?.[k];return v!=null&&v!==''}));return NEV.m.get(q)}
+/* P : pourcentage ; C : tous les points y sont ; manque : cours sans points. Un point pas encore saisi n'est jamais compté comme zéro. */
+function bilan(e){const c=clById(e.classeId);const cours=c?.cours||[];const n=S.no[e.id]?.n||{};const T={},M={},any={},C={},P={},manque={},F=Object.fromEntries(COLS.map(([k,,f])=>[k,f]));
+  const lignes=cours.map(co=>{const m=num(co.max);const v=n[co.nom]||{};const L={},X={},mx={};
+    for(const k of COMP.TG){L[k]=v[k]===''||v[k]==null?null:num(v[k]);X[k]=L[k]==null&&nonEval(e.classeId,k,co.nom);mx[k]=m*F[k]}
+    for(const k in COMP){const K=COMP[k],ok=K.every(x=>L[x]!=null||X[x])&&K.some(x=>L[x]!=null);X[k]=K.every(x=>X[x]);L[k]=ok?K.reduce((a,x)=>a+(L[x]||0),0):null;mx[k]=ok?K.reduce((a,x)=>a+(X[x]?0:mx[x]),0):m*F[k]}
+    return{co,m,L,X,mx}});
+  for(const[k]of COLS){const E=lignes.filter(l=>l.L[k]!=null);manque[k]=lignes.filter(l=>l.L[k]==null&&!l.X[k]).map(l=>l.co.nom);C[k]=E.length>0&&!manque[k].length;any[k]=COMP[k]?C[k]:E.length>0;
+    T[k]=any[k]?E.reduce((a,l)=>a+l.L[k],0):0;M[k]=(any[k]?E:lignes).reduce((a,l)=>a+l.mx[k],0);P[k]=any[k]&&M[k]?T[k]/M[k]*100:null}
+  return{lignes,T,M,P,any,C,manque}}
+/* dernière colonne à montrer : la plus récente où des élèves ont tous leurs points, sinon la plus récente commencée */
+const dernier=b=>{const R=[...COLS].reverse();return R.find(([k])=>b.C[k])||R.find(([k])=>b.P[k]!=null)};
+function colRec(){const B=S.el.map(bilan),R=[...COLS].reverse();return(R.find(([k])=>B.some(b=>b.C[k]))||R.find(([k])=>B.some(b=>b.any[k]))||COLS[0])[0]}
+function places(classeId,col){const L=S.el.filter(e=>e.classeId===classeId).map(e=>{const b=bilan(e);return{e,p:b.C[col]?b.P[col]:null}}).filter(x=>x.p!=null).sort((a,b)=>b.p-a.p);const r={};L.forEach((x,i)=>{r[x.e.id]=i>0&&Math.abs(x.p-L[i-1].p)<1e-9?r[L[i-1].e.id]:i+1});return{r,n:L.length}}
 const appr=p=>p==null?'':p>=80?'Excellent':p>=70?'Très bien':p>=60?'Bien':p>=50?'Assez bien':'Insuffisant';
 const pc=p=>p==null?'—':p.toFixed(1).replace('.',',')+' %';
 
@@ -882,6 +894,7 @@ const VUES={admin:['menu','accueil','inscriptions','minerval','bulletins','disci
   secretaire:['menu','inscriptions','examens','personnel'],
   titulaire:['menu','bulletins','discipline'],
   professeur:['menu','bulletins'],parent:['enfants'],aucun:['accueil']};
+['admin','directeur','etudes'].forEach(k=>VUES[k].splice(VUES[k].indexOf('bulletins')+1,0,'resultats'));
 Object.keys(VUES).forEach(k=>{if(!['parent','aucun'].includes(k))VUES[k].push('aide')});
 const ROLES_FR={aucun:'Sans rôle',admin:'Administrateur',directeur:'Chef d\u2019établissement (lecture)',etudes:'Directeur des études',discipline:'Directeur de discipline',caisse:'Économe / Caisse',secretaire:'Secrétaire',titulaire:'Titulaire de classe',professeur:'Professeur',parent:'Parent / tuteur'};
 /* qui peut écrire quoi (même règle que dans la base de données) */
@@ -928,7 +941,7 @@ function render(){
   ['#e_classe','#p_classe','#bCl'].forEach(s=>fillClassSel($(s),false));
   if(parClasse()){const b=$('#bCl'),v=b.value;[...b.options].forEach(o=>{if(!(ROLE.classes||[]).includes(o.value))o.remove()});if([...b.options].some(o=>o.value===v))b.value=v}['#cEl','#sCl'].forEach(s=>fillClassSel($(s),true));
   if(!loaded&&S.view!=='parametres')return;
-  ({enfants:rEnf,accueil:rAcc,inscriptions:rIns,minerval:rMin,bulletins:rBul,parametres:rPar,activite:rAct,personnel:rPersF,menu:rMenu,discipline:rDisc,examens:rExam,rapports:rRap,ecoles:()=>{}})[S.view]?.()}
+  ({enfants:rEnf,accueil:rAcc,inscriptions:rIns,minerval:rMin,bulletins:rBul,resultats:rResu,parametres:rPar,activite:rAct,personnel:rPersF,menu:rMenu,discipline:rDisc,examens:rExam,rapports:rRap,ecoles:()=>{}})[S.view]?.()}
 
 function rAcc(){
   const E=S.tous.map(e=>({e,s:etat(e)}));const tot=E.reduce((a,x)=>a+x.s.frais,0),pay=E.reduce((a,x)=>a+x.s.p,0),du=E.reduce((a,x)=>a+x.s.du,0);
@@ -1111,7 +1124,7 @@ function rBul(){
   const L=S.el.filter(e=>e.classeId===c).sort((a,b)=>nomEl(a).localeCompare(nomEl(b)));
   bs.innerHTML=L.map(e=>`<option value="${esc(e.id)}">${esc(nomEl(e))}</option>`).join('');
   if([...bs.options].some(o=>o.value===keep))bs.value=keep;
-  const col=$('#bCol');if(!col.options.length){col.innerHTML=COLS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');col.value='TG'}
+  const col=$('#bCol');if(!col.options.length){col.innerHTML=COLS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');col.value=colRec()}
   const key=bs.value+'|'+JSON.stringify(clById(c)?.cours||[])+JSON.stringify(S.clot)+ROLE.role;
   if(key!==bKey||!$('#bZone').contains(document.activeElement)){bKey=key;grille()}else majGrille();
   classeT();rClot();
@@ -1122,7 +1135,7 @@ function grille(){const e=S.tous.find(x=>x.id===$('#bEl').value);const z=$('#bZo
   const n=S.no[e.id]?.n||{};
   z.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div><h3>${esc(nomEl(e))}</h3><span class="mut sm">${esc(e.matricule)} · ${esc(c.nom)}</span></div><button class="acc" id="bDl">Télécharger le bulletin</button></div>
   <div class="scroll"><table class="ng"><thead><tr><th>Cours</th><th class="n">Max</th>${COLS.map(([k,l])=>`<th class="n ${/S|TG/.test(k)?'sem':''}">${l}${verr(k)?'<span class="verrou">clôturée</span>':''}</th>`).join('')}</tr></thead><tbody>
-  ${c.cours.map((co,i)=>`<tr data-c="${esc(co.nom)}"><td>${esc(co.nom)}</td><td class="n mut">${esc(co.max)}</td>${COLS.map(([k,,f])=>/S|TG/.test(k)?`<td class="n sem" data-o="${k}"></td>`:`<td><input ${!ecr('notes')||verr(k)?'readonly':''} inputmode="decimal" aria-label="${esc(co.nom)} ${k}" data-k="${k}" data-m="${num(co.max)*f}" value="${esc(n[co.nom]?.[k]??'')}"></td>`).join('')}</tr>`).join('')}
+  ${c.cours.map((co,i)=>`<tr data-c="${esc(co.nom)}"><td>${esc(co.nom)}</td><td class="n mut">${esc(co.max)}</td>${COLS.map(([k,,f])=>COMP[k]?`<td class="n sem" data-o="${k}"></td>`:`<td><input ${!ecr('notes')||verr(k)?'readonly':''} inputmode="decimal" aria-label="${esc(co.nom)} ${k}" data-k="${k}" data-m="${num(co.max)*f}" value="${esc(n[co.nom]?.[k]??'')}"></td>`).join('')}</tr>`).join('')}
   <tr class="tot"><td>Total</td><td></td>${COLS.map(([k])=>`<td class="n" data-t="${k}"></td>`).join('')}</tr>
   <tr class="tot"><td>Maxima</td><td></td>${COLS.map(([k])=>`<td class="n" data-mx="${k}"></td>`).join('')}</tr>
   <tr class="tot"><td>Pourcentage</td><td></td>${COLS.map(([k])=>`<td class="n" data-p="${k}"></td>`).join('')}</tr>
@@ -1134,14 +1147,14 @@ function grille(){const e=S.tous.find(x=>x.id===$('#bEl').value);const z=$('#bZo
 function majGrille(){const e=S.tous.find(x=>x.id===$('#bEl').value);if(!e)return;const b=bilan(e);const n=S.no[e.id]?.n||{};
   $$('#bZone tr[data-c]').forEach(tr=>{const nom=tr.dataset.c;const l=b.lignes.find(x=>x.co.nom===nom);
     tr.querySelectorAll('input').forEach(i=>{if(i!==document.activeElement){const v=n[nom]?.[i.dataset.k]??'';if(i.value!==String(v))i.value=v}i.classList.toggle('bad',i.value!==''&&(num(i.value)>num(i.dataset.m)||num(i.value)<0))});
-    tr.querySelectorAll('[data-o]').forEach(td=>{const v=l?.L[td.dataset.o];td.textContent=v==null?'':String(Math.round(v*10)/10).replace('.',',');td.classList.toggle('bad',v!=null&&l.m&&v<l.m*(td.dataset.o==='TG'?8:4)/2)})});
+    tr.querySelectorAll('[data-o]').forEach(td=>{const v=l?.L[td.dataset.o];td.textContent=v==null?'':String(Math.round(v*10)/10).replace('.',',');td.classList.toggle('bad',v!=null&&l.m&&v<l.mx[td.dataset.o]/2)})});
   for(const[k]of COLS){const pl=places(e.classeId,k);
     const t=$(`#bZone [data-t="${k}"]`);if(!t)return;t.textContent=b.any[k]?String(Math.round(b.T[k]*10)/10).replace('.',','):'';
     $(`#bZone [data-mx="${k}"]`).textContent=b.M[k];$(`#bZone [data-p="${k}"]`).textContent=b.P[k]==null?'':pc(b.P[k]);
     $(`#bZone [data-pl="${k}"]`).textContent=pl.r[e.id]?pl.r[e.id]+'/'+pl.n:''}
   $$('#bZone [data-cd]').forEach(s=>{if(s!==document.activeElement){const v=S.conduite[e.id]?.c?.[s.dataset.cd]||'';if(s.value!==v)s.value=v}});const dz=$('#bDec');if(dz&&dz!==document.activeElement)dz.value=S.resultats[e.id]?.decision||'';
-  const last=[...COLS].reverse().find(([k])=>b.P[k]!=null);
-  $('#bAppr').innerHTML=last?`Résultat (${esc(last[1])}) : <b>${esc(pc(b.P[last[0]]))}</b> — ${esc(appr(b.P[last[0]]))}`:'<span class="mut">Aucune note saisie.</span>'}
+  const last=dernier(b);
+  $('#bAppr').innerHTML=last?`Résultat (${esc(last[1])}) : <b>${esc(pc(b.P[last[0]]))}</b>, ${esc(appr(b.P[last[0]]))}${b.C[last[0]]?'':`. <span class="mut">Provisoire : il manque ${esc(b.manque[last[0]].join(', '))}.</span>`}`:'<span class="mut">Aucune note saisie.</span>'}
 $('#bZone').addEventListener('change',async ev=>{const i=ev.target;if(!db)return;const e=S.tous.find(x=>x.id===$('#bEl').value);if(!e)return;
   if(i.dataset.cd){if(!await saveCond(e,i.dataset.cd,i.value))majGrille();return}
   if(i.id==='bDec'){await saveRes(e,{decision:i.value});return}
@@ -1157,12 +1170,12 @@ $('#bZone').addEventListener('click',ev=>{if(ev.target.id==='bDl')bulletin(S.tou
 $('#bCl').addEventListener('change',rBul);$('#bEl').addEventListener('change',rBul);$('#bCol').addEventListener('change',classeT);
 const step=d=>{const s=$('#bEl');const i=s.selectedIndex+d;if(i>=0&&i<s.options.length){s.selectedIndex=i;rBul()}};$('#bPrev').onclick=()=>step(-1);$('#bNext').onclick=()=>step(1);
 function classeT(){const c=$('#bCl').value,k=$('#bCol').value||'TG';const pl=places(c,k);
-  const L=S.el.filter(e=>e.classeId===c).map(e=>({e,p:bilan(e).P[k]})).sort((a,b)=>(b.p??-1)-(a.p??-1));
-  $('#bClasse').innerHTML=L.length?`<table class="stack"><thead><tr><th>Place</th><th>Élève</th><th class="n">Pourcentage</th><th>Appréciation</th></tr></thead><tbody>${L.map(x=>`<tr><td>${pl.r[x.e.id]?pl.r[x.e.id]+'/'+pl.n:'—'}</td><td>${esc(nomEl(x.e))}</td><td class="n">${esc(pc(x.p))}</td><td>${x.p==null?'':x.p<50?`<span class="tag t-bad">${appr(x.p)}</span>`:esc(appr(x.p))}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève.</p>'}
+  const L=S.el.filter(e=>e.classeId===c).map(e=>{const b=bilan(e);return{e,p:b.P[k],c:b.C[k]}}).sort((a,b)=>(b.c-a.c)||(b.p??-1)-(a.p??-1));
+  $('#bClasse').innerHTML=L.length?`<table class="stack"><thead><tr><th>Place</th><th>Élève</th><th class="n">Pourcentage</th><th>Appréciation</th></tr></thead><tbody>${L.map(x=>`<tr><td>${pl.r[x.e.id]?pl.r[x.e.id]+'/'+pl.n:'Non classé'}</td><td>${esc(nomEl(x.e))}</td><td class="n">${esc(pc(x.p))}${x.p!=null&&!x.c?' <span class="sm mut">provisoire</span>':''}</td><td>${x.p==null?'':x.p<50?`<span class="tag t-bad">${appr(x.p)}</span>`:esc(appr(x.p))}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève.</p>'}
 function bulletin(e){if(!e)return;const b=bilan(e);const c=clById(e.classeId)||{};const g=S.cfg||{};const fmt=v=>v==null?'':String(Math.round(v*10)/10).replace('.',',');
   const pls={};for(const[k]of COLS)pls[k]=places(e.classeId,k);const cd=S.conduite[e.id]?.c||{};const dec=S.resultats[e.id]?.decision||'';
   const G=[...new Set(b.lignes.map(l=>l.m))].sort((x,y)=>x-y);
-  const corps=G.map(m=>`<tr class="mx"><td class="l">Maxima</td>${COLS.map(([,,f])=>`<td>${m*f}</td>`).join('')}</tr>`+b.lignes.filter(l=>l.m===m).map(l=>`<tr><td class="l">${esc(l.co.nom)}</td>${COLS.map(([k,,f])=>{const v=l.L[k];const comp={S1:['P1','P2','E1'],S2:['P3','P4','E2'],TG:['P1','P2','E1','P3','P4','E2']}[k];const plein=!comp||comp.every(x=>l.L[x]!=null);return`<td${v!=null&&plein&&v<l.m*f/2?' class="ech"':''}>${fmt(v)}</td>`}).join('')}</tr>`).join('')).join('');
+  const corps=G.map(m=>`<tr class="mx"><td class="l">Maxima</td>${COLS.map(([,,f])=>`<td>${m*f}</td>`).join('')}</tr>`+b.lignes.filter(l=>l.m===m).map(l=>`<tr><td class="l">${esc(l.co.nom)}</td>${COLS.map(([k,,f])=>{const v=l.L[k];return`<td${v!=null&&v<l.mx[k]/2?' class="ech"':''}>${fmt(v)}</td>`}).join('')}</tr>`).join('')).join('');
   const id=(a,b_)=>`<td class="l"><span class="lb">${a}</span> ${esc(b_||'……………')}</td>`;
   fichier('Bulletin '+nomEl(e)+' '+(c.nom||''),`<style>.rdc{text-align:center;font-size:12px;line-height:1.35;margin-bottom:8px}.rdc b{font-size:13px}.idt td{font-size:12px;text-align:left}.lb{color:#555}tr.mx td{background:#f2f2f2;font-weight:bold;font-size:12px}td.ech{color:#c00;font-weight:bold}.foot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:26px;text-align:center;font-size:13px}.foot div{min-height:70px}.sceau{border:1px dashed #999;border-radius:50%;width:90px;height:90px;margin:6px auto 0;display:grid;place-items:center;color:#999;font-size:11px}table.bt td,table.bt th{font-size:12px;padding:4px 3px}</style>
   <div class="rdc"><b>RÉPUBLIQUE DÉMOCRATIQUE DU CONGO</b><br>Ministère de l'Éducation nationale et Nouvelle Citoyenneté</div>${enTete()}
@@ -1234,14 +1247,14 @@ $('#xPrint').onclick=()=>{const x=$('#xEx').value;const L=xLignes();const g=S.cf
 $('#xCsv').onclick=()=>{const x=$('#xEx').value;const L=xLignes();save(`Candidats ${x}.csv`,'\ufeff'+csv([['N°','Nom','Postnom','Prénom','Sexe','Date de naissance','Lieu de naissance','N° identification','Classe','Inscrit','Résultat','Points']].concat(L.map((e,i)=>{const r=S.resultats[e.id]?.ex?.[x]||{};return[i+1,e.nom,e.postnom,e.prenom,e.sexe,fdate(e.naiss),e.lieu,e.numId,clById(e.classeId)?.nom,r.ins?'Oui':'Non',r.res==='R'?'Réussi':r.res==='E'?'Échoué':'',r.pts]}))),'text/csv')};
 
 /* rapports */
-function rRap(){const col=$('#rCol');if(!col.options.length){col.innerHTML=COLS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');col.value='TG'}const k=col.value;
+function rRap(){const col=$('#rCol');if(!col.options.length){col.innerHTML=COLS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');col.value=colRec()}const k=col.value;
   const C=[...classes()].sort((a,b)=>'M P EB H HP'.split(' ').indexOf(niveauDe(a))-'M P EB H HP'.split(' ').indexOf(niveauDe(b))||anDe(a)-anDe(b)||a.nom.localeCompare(b.nom));
   const E=c=>S.el.filter(e=>e.classeId===c.id);const G=L=>L.filter(e=>e.sexe!=='F').length,Fi=L=>L.filter(e=>e.sexe==='F').length;
   let eff='',nv=null,sub=[];const flush=()=>{if(nv!==null&&sub.length)eff+=`<tr class="niv"><td>Total ${esc(NIV[nv]||'autres')}</td><td class="n">${G(sub)}</td><td class="n">${Fi(sub)}</td><td class="n">${sub.length}</td></tr>`};
   C.forEach(c=>{const n=niveauDe(c);if(n!==nv){flush();nv=n;sub=[]}const L=E(c);sub=sub.concat(L);eff+=`<tr><td>${esc(c.nom)}</td><td class="n">${G(L)}</td><td class="n">${Fi(L)}</td><td class="n">${L.length}</td></tr>`});flush();
   $('#rEff').innerHTML=`<table class="stack"><thead><tr><th>Classe</th><th class="n">Garçons</th><th class="n">Filles</th><th class="n">Total</th></tr></thead><tbody>${eff}<tr class="tot"><td>Total de l'école</td><td class="n">${G(S.el)}</td><td class="n">${Fi(S.el)}</td><td class="n">${S.el.length}</td></tr></tbody></table>`;
-  const reussi=e=>{const d=S.resultats[e.id]?.decision;if(k==='TG'&&d)return d==='passe';const p=bilan(e).P[k];return p==null?null:p>=50};
-  let tE=0,tR=0;const res=C.map(c=>{const L=E(c);const P=L.map(e=>bilan(e).P[k]).filter(p=>p!=null);const ev=L.filter(e=>reussi(e)!=null);const r=ev.filter(e=>reussi(e)).length;tE+=ev.length;tR+=r;
+  const pFin=e=>{const b=bilan(e);return b.C[k]?b.P[k]:null};const reussi=e=>{const d=S.resultats[e.id]?.decision;if(k==='TG'&&d)return d==='passe';const p=pFin(e);return p==null?null:p>=50};
+  let tE=0,tR=0;const res=C.map(c=>{const L=E(c);const P=L.map(pFin).filter(p=>p!=null);const ev=L.filter(e=>reussi(e)!=null);const r=ev.filter(e=>reussi(e)).length;tE+=ev.length;tR+=r;
     return`<tr><td>${esc(c.nom)}</td><td class="n">${L.length}</td><td class="n">${ev.length}</td><td class="n">${r}</td><td class="n">${ev.length?Math.round(r/ev.length*100)+' %':'—'}</td><td class="n">${P.length?pc(P.reduce((a,b)=>a+b,0)/P.length):'—'}</td><td class="n">${P.length?pc(Math.max(...P)):'—'}</td></tr>`}).join('');
   $('#rRes').innerHTML=`<table class="stack"><thead><tr><th>Classe</th><th class="n">Effectif</th><th class="n">Évalués</th><th class="n">Réussites</th><th class="n">Taux</th><th class="n">Moyenne</th><th class="n">Meilleur</th></tr></thead><tbody>${res}<tr class="tot"><td>École</td><td class="n">${S.el.length}</td><td class="n">${tE}</td><td class="n">${tR}</td><td class="n">${tE?Math.round(tR/tE*100)+' %':'—'}</td><td></td><td></td></tr></tbody></table>`;
   const D=Object.values(S.discipline);
@@ -1275,14 +1288,14 @@ function rEnf(){const z=$('#enfListe');if(ABS===null){ABS=[];chargerAbs()}
   const E=[...S.tous].sort((a,b)=>(a.depart?1:0)-(b.depart?1:0)||nomEl(a).localeCompare(nomEl(b)));
   if(!E.length){z.innerHTML='<div class="card"><p class="mut" style="margin:0">Aucun enfant n\u2019est encore relié à votre compte. Demandez à l\u2019école de le faire.</p></div>';return}
   z.innerHTML=E.map(e=>{const c=clById(e.classeId)||{};const b=bilan(e);const cd=S.conduite[e.id]?.c||{};const dec=S.resultats[e.id]?.decision;
-    const last=[...COLS].reverse().find(([k])=>b.P[k]!=null);const lc=['P4','P3','P2','P1'].find(k=>cd[k]);
+    const last=dernier(b);const lc=['P4','P3','P2','P1'].find(k=>cd[k]);
     const A=ABS.filter(a=>a.eleve_id===e.id);const nA=A.filter(a=>a.statut==='A'||a.statut==='J').length,nR=A.filter(a=>a.statut==='R').length;
     const SA=Object.values(S.discipline).filter(d=>d.type==='sanction'&&d.eleveId===e.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     const P=S.pa.filter(p=>p.eleveId===e.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));const st=etat(e);const nx=prochaine(e);
     const ex=Object.entries(S.resultats[e.id]?.ex||{}).filter(([,r])=>r.ins);
     return`<div class="card" data-enf="${esc(e.id)}">
     <div class="enf-h"><div><h3>${esc(nomEl(e))}</h3><span class="mut sm">${esc(c.nom||e.depart?.classe||'')} · matricule ${esc(e.matricule)}${c.titulaire?` · titulaire : ${esc(c.titulaire)}`:''}</span>${e.depart?`<p class="dpI">A quitté l’école le ${esc(fdate(e.depart.date))}. Ses anciens résultats restent consultables.</p>`:''}</div><button class="acc" data-bul="${esc(e.id)}">Télécharger le bulletin</button></div>
-    <div class="enf-k"><div><span class="mut sm">Dernier résultat${last?` (${esc(last[1])})`:''}</span><b>${last?esc(pc(b.P[last[0]])):'—'}</b><span class="sm">${last?esc(appr(b.P[last[0]])):'Pas encore de notes'}</span></div>
+    <div class="enf-k"><div><span class="mut sm">Dernier résultat${last?` (${esc(last[1])})`:''}</span><b>${last?esc(pc(b.P[last[0]])):'—'}</b><span class="sm">${last?esc(appr(b.P[last[0]]))+(b.C[last[0]]?'':' (provisoire)'):'Pas encore de notes'}</span></div>
       <div><span class="mut sm">Conduite${lc?` (${lc})`:''}</span><b>${lc?esc(condTxt(cd[lc])):'—'}</b></div>
       <div><span class="mut sm">Absences · retards</span><b>${nA} · ${nR}</b><span class="sm">${SA.length} sanction${SA.length>1?'s':''}</span></div>
       <div><span class="mut sm">Paiements</span><b>${esc(money(st.p))}</b><span class="sm">${st.reste>0.001?`reste ${esc(money(st.reste))}`:'tout est payé'} ${tagEt(st.k)}</span></div></div>
@@ -1393,8 +1406,8 @@ $('#c_fondX').onclick=async()=>{if(!db||!await ask('Revenir au fond par défaut 
   try{await db.doc('config/fond').set({image:''});S.fond='';fondPrev('');$('#c_fondX').hidden=true;$('#c_fondMsg').textContent='Fond par défaut rétabli.'}catch(e){$('#c_fondMsg').textContent='Échec : '+e.message}};
 
 /* accueil en zigzag */
-const ICO={aide:'<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/>',ecoles:'<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/>',enfants:'<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M14 20c0-2.6 1.4-4.6 3-4.6s3.5 2 3.5 4.6"/>',discipline:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',examens:'<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/>',rapports:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',accueil:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',inscriptions:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>',minerval:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/>',bulletins:'<path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',activite:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',personnel:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',parametres:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
-const TUI={aide:['Besoin d’aide','Écrire à Elimu School'],ecoles:['Écoles','Écoles clientes, comptes et abonnements'],enfants:['Mes enfants','Résultats, absences, paiements'],accueil:['Tableau de bord','Chiffres clés et retards de paiement'],inscriptions:['Inscriptions','Nouveaux élèves et fiches'],minerval:['Minerval','Paiements, reçus et situation'],bulletins:['Bulletins','Notes, résultats et bulletins'],activite:['Activité','Qui a fait quoi, et quand'],personnel:['Personnel','Fiches du personnel et comptes'],discipline:['Discipline','Appel, retards, sanctions, conduite'],examens:['Examens nationaux','ENAFEP, TENASOSP, EXETAT'],rapports:['Rapports','Effectifs, réussite, discipline'],parametres:['Paramètres','École, classes, minerval et cours']};
+const ICO={resultats:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/>',aide:'<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/>',ecoles:'<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/>',enfants:'<circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M14 20c0-2.6 1.4-4.6 3-4.6s3.5 2 3.5 4.6"/>',discipline:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',examens:'<circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/>',rapports:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',accueil:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',inscriptions:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M19 8v6M16 11h6"/>',minerval:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/>',bulletins:'<path d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',activite:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',personnel:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/>',parametres:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
+const TUI={resultats:['Résultats','Classement de chaque classe'],aide:['Besoin d’aide','Écrire à Elimu School'],ecoles:['Écoles','Écoles clientes, comptes et abonnements'],enfants:['Mes enfants','Résultats, absences, paiements'],accueil:['Tableau de bord','Chiffres clés et retards de paiement'],inscriptions:['Inscriptions','Nouveaux élèves et fiches'],minerval:['Minerval','Paiements, reçus et situation'],bulletins:['Bulletins','Notes, résultats et bulletins'],activite:['Activité','Qui a fait quoi, et quand'],personnel:['Personnel','Fiches du personnel et comptes'],discipline:['Discipline','Appel, retards, sanctions, conduite'],examens:['Examens nationaux','ENAFEP, TENASOSP, EXETAT'],rapports:['Rapports','Effectifs, réussite, discipline'],parametres:['Paramètres','École, classes, minerval et cours']};
 const ICQ={pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',ins:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>',app:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',not:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',per:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
 function initiales(){const n=String(ROLE.nom||ROLE.email||'').split('@')[0].replace(/[._-]+/g,' ').trim().split(/\s+/);return((n[0]||'M')[0]+(n[1]?.[0]||'')).toUpperCase()}
 function alertes(){const A=[],t=today(),dow=new Date().getDay();
@@ -1409,6 +1422,7 @@ function alertes(){const A=[],t=today(),dow=new Date().getDay();
   if(VUES[ROLE.role]?.includes('bulletins')){const C=mesClasses();const k=[...COLS].reverse().find(([k])=>!/S|TG/.test(k)&&S.el.some(e=>C.some(c=>c.id===e.classeId)&&Object.values(S.no[e.id]?.n||{}).some(x=>x?.[k]!=null&&x[k]!=='')))?.[0];
     if(k){const E=S.el.filter(e=>C.some(c=>c.id===e.classeId));const ok=E.filter(e=>Object.values(S.no[e.id]?.n||{}).some(x=>x?.[k]!=null&&x[k]!=='')).length;A.push({c:ok<E.length?'o':'v',t:`Notes ${k}`,v:`${ok}/${E.length}`,s:'élèves avec des notes',h:'#bulletins',w:ok<E.length})}}
   {const n=AIDES.filter(a=>a.nouveau).length;if(n)A.unshift({c:'b',t:'Elimu School a répondu',v:n,s:n>1?'réponses à lire':'réponse à lire',h:'#aide',w:1})}
+  if(VUES[ROLE.role]?.includes('resultats')){const k=colRec(),L=clos(k)?[]:classes().map(c=>classer(c,k)).filter(x=>x.et==='plein');if(L.length)A.push({c:'v',t:`Résultats complets, ${nomCol(k)}`,v:L.length,s:`${L.length>1?'classes':'classe'} : ${L.slice(0,2).map(x=>x.c.nom).join(', ')}${L.length>2?'…':''}`,h:'#resultats',w:1})}
   if(!A.length)A.push({c:'v',t:'Aujourd\u2019hui',v:'Rien d\u2019urgent',s:'bonne journée !',h:'#'+((VUES[ROLE.role]||[]).find(v=>v!=='menu')||'menu')});
   return A}
 function statTuile(v){const E=S.el,pay=S.pa.reduce((a,p)=>a+num(p.montant),0),tot=S.tous.reduce((a,e)=>a+etat(e).frais,0),pc_=tot?Math.min(100,Math.round(pay/tot*100)):0;const t=today();
@@ -1666,6 +1680,38 @@ function attestation(e){if(!e?.depart)return;const g=S.cfg||{},f=e.sexe==='F',l=
   <table>${l('Élève',nomEl(e))}${l('Sexe',f?'Féminin':'Masculin')}${l('Né(e) à, le',[e.lieu,e.naiss?fdate(e.naiss):''].filter(Boolean).join(', '))}${l('Matricule',e.matricule)}${l('N° d’identification',e.numId)}${l('Dernière classe',e.depart.classe||clById(e.classeId)?.nom)}${l('Inscrit(e) le',e.dateInscr?fdate(e.dateInscr):'')}${l('Date de sortie',fdate(e.depart.date))}${e.depart.destination?l('Nouvelle école',e.depart.destination):''}</table>
   <p style="margin-top:20px">Observations : ……………………………………………………………………………………………………</p>
   <p style="text-align:right;margin:26px 0 0">Fait à ${esc(g.ville||'……………')}, le ${esc(fdate(today()))}</p><p style="text-align:right;margin:6px 0 0"><b>Le chef d’établissement</b><br>Signature et sceau</p>`)}
+/* résultats : avancement de la saisie, classement et palmarès, pour la direction */
+let RECL=null,REPRO=false;
+const clos=k=>baseDe(k).every(verr),nomCol=k=>COLS.find(c=>c[0]===k)?.[1]||k;
+function classer(c,k){const L=S.el.filter(e=>e.classeId===c.id).map(e=>({e,b:bilan(e)})),R=L.filter(x=>x.b.C[k]).sort((a,b)=>b.b.P[k]-a.b.P[k]||nomEl(a.e).localeCompare(nomEl(b.e))),N=L.filter(x=>!x.b.C[k]).sort((a,b)=>nomEl(a.e).localeCompare(nomEl(b.e)));
+  R.forEach((x,i)=>{x.pl=i&&Math.abs(x.b.P[k]-R[i-1].b.P[k])<1e-9?R[i-1].pl:i+1});
+  const deb=L.some(x=>baseDe(k).some(z=>x.b.any[z])),et=!c.cours?.length?'sans':!L.length?'vide':clos(k)&&R.length?'def':R.length===L.length?'plein':deb?'cours':'rien';
+  return{c,L,R,N,et,ok:R.filter(x=>x.b.P[k]>=50).length,moy:R.length?R.reduce((a,x)=>a+x.b.P[k],0)/R.length:null}}
+const REE={def:['Définitif','t-ok'],plein:['Complet, provisoire','t-bl'],cours:['En cours','t-mid'],rien:['Pas commencé',''],sans:['Aucun cours défini',''],vide:['Aucun élève','']};
+const tagRe=t=>`<span class="tag ${REE[t][1]}">${REE[t][0]}</span>`,trie=()=>[...classes()].sort((a,b)=>'M P EB H HP'.split(' ').indexOf(niveauDe(a))-'M P EB H HP'.split(' ').indexOf(niveauDe(b))||anDe(a)-anDe(b)||a.nom.localeCompare(b.nom));
+function rResu(){const col=$('#reCol');if(!col.options.length){col.innerHTML=COLS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');col.value=colRec()}const k=col.value;
+  $('#reSous').textContent=clos(k)?'Période clôturée : les résultats sont définitifs.':'Les résultats restent provisoires jusqu’à la clôture de la période.';
+  const une=RECL&&clById(RECL);$('#reTout').hidden=!!une;$('#reUne').hidden=!une;if(une){rUne(classer(une,k),k);return}
+  const X=trie().map(c=>classer(c,k)).filter(x=>x.et!=='vide'),nR=X.reduce((a,x)=>a+x.R.length,0),nL=X.reduce((a,x)=>a+x.L.length,0),ok=X.reduce((a,x)=>a+x.ok,0),fin=X.filter(x=>['def','plein'].includes(x.et)).length;
+  $('#reKpi').innerHTML=[['Classes complètes',`${fin} sur ${X.length}`,'tous les points sont saisis'],['Élèves classés',`${nR} sur ${nL}`,'les autres attendent des points'],['Réussite',nR?Math.round(ok/nR*100)+' %':'—',nR?`${ok} élève${ok>1?'s':''} avec 50 % ou plus`:'aucun élève classé']].map(([a,b,c])=>`<div class="kpi"><span class="mut">${a}</span><b>${b}</b><span class="mut sm">${c}</span></div>`).join('');
+  $('#reCl').innerHTML=X.length?`<table class="stack"><thead><tr><th>Classe</th><th>Élèves complets</th><th>État</th><th>Premier de la classe</th><th class="n">Réussite</th><th></th></tr></thead><tbody>${X.map(x=>{const f=['def','plein'].includes(x.et),t=x.R.length?Math.round(x.ok/x.R.length*100):null,P=x.R.filter(y=>y.pl===1);return`<tr><td><b>${esc(x.c.nom)}</b></td><td><span class="reB"><i style="width:${x.L.length?x.R.length/x.L.length*100:0}%"></i></span> ${x.R.length} sur ${x.L.length}</td><td>${tagRe(x.et)}</td><td>${f&&P.length?`${esc(P.slice(0,2).map(y=>nomEl(y.e)).join(', '))}${P.length>2?'…':''}, ${esc(pc(P[0].b.P[k]))}`:'—'}</td><td class="n">${f&&t!=null?(t<50?`<span class="tag t-bad">${t} %</span>`:t+' %'):'—'}</td><td>${x.et==='sans'?'':`<button class="lnk" data-rcl="${esc(x.c.id)}">Voir</button>`}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Aucune classe avec des élèves.</p>'}
+function rUne(x,k){const f=['def','plein'].includes(x.et),voir=x.R.length&&(f||REPRO),n1=v=>String(Math.round(v*10)/10).replace('.',','),M={};x.N.forEach(y=>y.b.manque[k].forEach(c=>M[c]=(M[c]||0)+1));
+  const Q=Object.entries(M).sort((a,b)=>b[1]-a[1]);
+  $('#reUne').innerHTML=`<button type="button" class="reR" data-ret="1">Toutes les classes</button>
+  <div class="card"><div class="reT"><div><h3>${esc(x.c.nom)}, ${esc(nomCol(k))}</h3><p class="mut">${x.R.length} élève${x.R.length>1?'s':''} classé${x.R.length>1?'s':''} sur ${x.L.length}${x.moy!=null&&voir?`. Moyenne : ${esc(pc(x.moy))}. Réussite : ${x.ok} sur ${x.R.length}`:''}.</p></div>${tagRe(x.et)}</div>
+  ${Q.length?`<div class="reM"><b>Il manque des points</b><ul>${Q.slice(0,12).map(([c,n])=>`<li>${esc(c)} : ${n} élève${n>1?'s':''}</li>`).join('')}</ul></div>`:''}
+  ${voir?`${f?'':'<p class="reP">Classement provisoire : il changera quand les autres points seront saisis.</p>'}<table class="reL"><thead><tr><th>Place</th><th>Élève</th><th class="n">Total</th><th class="n">Pourcentage</th><th>Mention</th></tr></thead><tbody>${x.R.map(y=>`<tr class="${y.pl<=3?'pod':''}"><td><b>${y.pl}</b></td><td>${esc(nomEl(y.e))}</td><td class="n">${n1(y.b.T[k])} / ${n1(y.b.M[k])}</td><td class="n"><b>${esc(pc(y.b.P[k]))}</b></td><td>${y.b.P[k]<50?`<span class="tag t-bad">${appr(y.b.P[k])}</span>`:esc(appr(y.b.P[k]))}</td></tr>`).join('')}</tbody></table>
+  ${x.N.length?`<h4>Non classés</h4><table class="stack"><thead><tr><th>Élève</th><th>Points qui manquent</th></tr></thead><tbody>${x.N.map(y=>`<tr><td>${esc(nomEl(y.e))}</td><td>${esc(y.b.manque[k].length===x.c.cours.length?'Tous les cours':y.b.manque[k].join(', '))}</td></tr>`).join('')}</tbody></table>`:''}
+  <div class="acts reA"><button type="button" class="pri" data-pal="1">Télécharger le palmarès</button><label class="chk"><input type="checkbox" id="reOk"> Seulement les élèves qui ont 50 % ou plus</label></div>`
+  :x.R.length?`<p>Le classement s’affichera tout seul dès que tous les points seront saisis.</p><div class="acts"><button type="button" data-pro="1">Voir le classement provisoire</button></div>`:'<p class="mut">Aucun élève n’a encore tous ses points pour cette période.</p>'}</div>`}
+$('#reCol').addEventListener('change',()=>{REPRO=false;rResu()});
+$('#reCl').addEventListener('click',ev=>{const c=ev.target.dataset.rcl;if(c){RECL=c;REPRO=false;rResu();scrollTo(0,0)}});
+$('#reUne').addEventListener('click',ev=>{const d=ev.target.dataset;if(d.ret){RECL=null;rResu()}if(d.pro){REPRO=true;rResu()}if(d.pal)palmares(classer(clById(RECL),$('#reCol').value),$('#reCol').value,$('#reOk').checked)});
+function palmares(x,k,ok){const g=S.cfg||{},L=ok?x.R.filter(y=>y.b.P[k]>=50):x.R,n1=v=>String(Math.round(v*10)/10).replace('.',',');
+  fichier(`Palmares ${x.c.nom} ${nomCol(k)}`,`${enTete()}<h2 style="text-align:center;margin:18px 0 4px">PALMARÈS</h2><p style="text-align:center;margin:0 0 14px"><b>${esc(x.c.nom)}</b>, ${esc(nomCol(k))}${x.et==='def'?'':'<br><b style="color:#a00">PROVISOIRE : la période n’est pas encore clôturée</b>'}</p>
+  <table><thead><tr><th>Place</th><th class="l">Élève</th><th>Total</th><th>Pourcentage</th><th class="l">Mention</th></tr></thead><tbody>${L.map(y=>`<tr><td>${y.pl}</td><td class="l">${esc(nomEl(y.e))}</td><td>${n1(y.b.T[k])} / ${n1(y.b.M[k])}</td><td><b>${esc(pc(y.b.P[k]))}</b></td><td class="l">${esc(appr(y.b.P[k]))}</td></tr>`).join('')}</tbody></table>
+  <p>${ok?`Élèves qui ont 50 % ou plus : ${L.length} sur ${x.R.length} classés.`:`Élèves classés : ${x.R.length} sur ${x.L.length}. Réussite : ${x.ok}.`}</p>
+  <p style="text-align:right;margin:20px 0 0">Fait à ${esc(g.ville||'……………')}, le ${esc(fdate(today()))}</p><div class="sig"><span>Le titulaire<br><b>${esc(x.c.titulaire||'')}</b></span><span>Le chef d’établissement<br><b>${esc(g.chef||'')}</b></span></div>`)}
 /* besoin d'aide : demandes du personnel à Elimu School */
 const AI_S={connexion:'Connexion et comptes',eleves:'Élèves et inscriptions',paiements:'Paiements et reçus',notes:'Notes et bulletins',abonnement:'Abonnement',autre:'Autre'},AI_E={envoyee:'Envoyée',en_cours:'En cours',resolue:'Résolue'};
 const aiDate=d=>new Date(d).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kinshasa'}),aiVues=new Set();
@@ -2095,7 +2141,7 @@ html body #fLogin a.lgA{display:inline-block!important;white-space:nowrap;color:
 @media(max-width:900px){html body #nav a[href="#aide"]{display:none}
 #mAide:not([hidden]){display:grid;place-items:center;position:relative;margin-left:auto;flex:none;width:44px;height:44px;border-radius:14px;border:1px solid rgba(220,232,251,.35);background:rgba(255,255,255,.08);color:#DCE8FB}#mAide svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mAide[aria-current]{background:#1D5FD1;border-color:#1D5FD1;color:#fff}#mAide:not([hidden])+#mOut{margin-left:0}#mAide:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #mAideP:not([hidden]){position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#FFB81C;border:2px solid #0F2F66}}
-@media(min-width:901px) and (max-height:860px){html body .side{padding-top:12px;padding-bottom:12px;gap:8px}html body #nav{gap:1px}html body #nav a,html body.rail #nav a{min-height:0;height:clamp(33px,5.2vh,44px);padding-top:0;padding-bottom:0}html body .side .foot{margin-top:8px;padding-top:8px;gap:1px}html body .side .foot button,html body .side .foot a{min-height:28px;padding-top:2px;padding-bottom:2px}}
+@media(min-width:901px) and (max-height:860px){html body .side{padding-top:12px;padding-bottom:12px;gap:8px}html body #nav{gap:1px}html body #nav a,html body.rail #nav a{min-height:0;height:clamp(30px,4.6vh,44px);padding-top:0;padding-bottom:0}html body .side .foot{margin-top:8px;padding-top:8px;gap:1px}html body .side .foot button,html body .side .foot a{min-height:28px;padding-top:2px;padding-bottom:2px}}
 @media(max-width:900px){.aiG{grid-template-columns:minmax(0,1fr)}}
 
 /* ===== départ et absence ===== */
@@ -2103,6 +2149,17 @@ html body #fLogin a.lgA{display:inline-block!important;white-space:nowrap;color:
 #dpDlg,#reDlg{margin:auto;border:0;border-radius:16px;padding:24px;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 40px);background:light-dark(#fff,#102C5C);color:light-dark(#0F2F66,#fff)}#dpDlg::backdrop,#reDlg::backdrop{background:rgb(6 18 44/.72)}#dpDlg h3,#reDlg h3{margin:0;font-size:21px}#dpDlg .mut,#reDlg .mut{margin:4px 0 16px}
 .dpC{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.dpC[hidden]{display:none}html body .dpC label{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid #7E97C2;border-radius:12px;font-weight:700;font-size:16px;cursor:pointer;text-align:center}.dpC input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.dpC label:has(:checked){background:#1D5FD1;border-color:#1D5FD1;color:#fff}.dpC label:has(:focus-visible){outline:3px solid light-dark(#1D5FD1,#fff);outline-offset:2px}
 .dpG{display:grid;gap:14px}.dpG[hidden],.dpG [hidden]{display:none}.dpI{margin:16px 0 0;font-size:15px;line-height:1.5;color:light-dark(#41587F,#C6D6F0)}.dpE{margin:10px 0 0;font-size:15px;font-weight:600;color:light-dark(#96201A,#FFB4AD)}.dpE:empty{display:none}
+
+/* ===== résultats ===== */
+.reH{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:16px}.reH h2,.reH p{margin:0}.reH label{flex:0 1 220px}
+#reCl h3,#reTout h3{margin:0 0 10px}#reKpi{margin-bottom:18px}
+.reB{display:inline-block;vertical-align:middle;width:90px;height:10px;border-radius:5px;background:light-dark(#DCE8FB,#0B2452);overflow:hidden;margin-right:6px}.reB i{display:block;height:100%;background:#1D5FD1}
+html body .tag.t-bl{background:light-dark(#DCE8FB,#1B438C);color:light-dark(#0F2F66,#fff)}
+html body .reR{min-height:44px;margin:0 0 14px;padding:0 16px 0 14px}.reR::before{content:"";display:inline-block;width:8px;height:8px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);margin-right:10px}
+.reT{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:8px 20px;margin-bottom:14px}.reT h3,.reT p{margin:0}
+.reM{background:light-dark(#EEF4FE,#0B2452);border-radius:12px;padding:14px 18px;margin-bottom:16px}.reM ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 24px}.reP{font-weight:600}
+#reUne h4{margin:22px 0 8px;font-size:17px}.reL td:first-child{width:80px;font-variant-numeric:tabular-nums}.reL .pod td:first-child b{display:inline-grid;place-items:center;min-width:32px;height:32px;border-radius:50%;background:#FFB81C;color:#0F2F66}.reA{align-items:center;gap:12px 20px}
+@media(max-width:640px){#reUne .reL{font-size:15px;width:100%}.reL th:nth-child(3),.reL td:nth-child(3),.reL th:nth-child(5),.reL td:nth-child(5){display:none}.reL th,.reL td{padding:9px 6px}.reL td:first-child{width:48px}.reL th:nth-child(4){font-size:0}.reL th:nth-child(4)::after{content:"%";font-size:15px}}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
