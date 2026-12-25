@@ -694,8 +694,13 @@ td.n{white-space:nowrap}
   <div class="dpC" id="dpC"><label><input type="radio" name="dpK" value="abs">Absence longue</label><label><input type="radio" name="dpK" value="dep">Départ définitif</label></div>
   <div id="dpA" class="dpG"><label>Raison<select id="dpAt"><option value="voyage">Voyage</option><option value="maladie">Maladie</option><option value="exclusion">Exclusion temporaire</option><option value="autre">Autre</option></select></label><label>À partir du<input type="date" id="dpAd"></label><label><span id="dpAuL">Dernier jour (vide si inconnu)</span><input type="date" id="dpAu"></label></div>
   <div id="dpD" class="dpG"><label>Motif<select id="dpDm"><option value="transfert">Transfert vers une autre école</option><option value="renvoi">Renvoi</option><option value="abandon">Abandon</option><option value="autre">Autre</option></select></label><label>Date du départ<input type="date" id="dpDd"></label><label id="dpDeL">Nouvelle école (facultatif)<input id="dpDe" maxlength="120"></label></div>
+  <button type="button" class="lnk" id="dpTr" hidden>Transférer vers un autre site du groupe</button>
   <p class="dpI" id="dpI"></p><p class="dpE" id="dpE" role="alert"></p>
   <div class="acts"><button type="submit" class="pri" id="dpOk"></button><button type="button" id="dpFin" hidden>L’élève est revenu</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
+<dialog id="trDlg" aria-labelledby="trT"><form id="fTr"><h3 id="trT"></h3><p class="mut" id="trS"></p>
+  <div class="dpG"><label>Nouveau site<select id="trSi" required></select></label><label>Classe dans ce site<select id="trCl" required></select></label><label>Date du transfert<input type="date" id="trD" required></label></div>
+  <div id="trI" role="status"></div><p class="dpE" id="trE" role="alert"></p>
+  <div class="acts"><button type="submit" class="pri" id="trOk">Transférer l’élève</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
 <dialog id="reDlg" aria-labelledby="reT"><form id="fRe"><h3 id="reT"></h3><p class="mut">Il retrouve tout son dossier : paiements, reçus, points et sanctions. Les tranches de l’année seront de nouveau comptées.</p><label>Classe<select id="reC" required></select></label><p class="dpE" id="reE" role="alert"></p><div class="acts"><button type="submit" class="pri">Réintégrer l’élève</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
 <dialog id="roDlg" aria-labelledby="roT"><p class="roS" id="roS"></p><h3 id="roT"></h3><div id="roC"></div><div class="acts"><button type="button" class="pri" id="roOk">J’ai compris</button><a id="roGo" href="#menu"></a></div><p class="roE" id="roE"></p></dialog>
 <dialog id="prDlg" aria-labelledby="prT"><form id="fPr"><h3 id="prT" tabindex="-1" autofocus></h3><p class="mut" id="prS"></p><label>Nom affiché<input id="prN" maxlength="80"></label><p class="prH">Ses rôles dans l’école</p><div class="blR" id="prR"></div><div class="prB"><div class="roA" aria-live="polite"></div><p class="dpE" id="prE" role="alert"></p><div class="acts"><button class="pri" id="prOk">Enregistrer</button><button type="button" id="prNo">Annuler</button></div></div></form></dialog>
@@ -880,6 +885,10 @@ const insOn=()=>!!S.cfg?.inscription&&num(S.cfg?.fraisInsc)>0;
 const insFixe=()=>num(S.cfg?.fraisInsc);
 const payeIns=t=>!t||t==='nouveau'||t==='transfere';
 const fraisIns=e=>insOn()&&payeIns(e.type)?insFixe():0;
+/* élève venu d'un autre site du groupe : ce qui y a été payé est déduit ici, dans la même monnaie (docs/transfert-eleve.sql) */
+const credit=e=>num(e.transfert?.payes?.[cur()]);
+const autreDev=e=>Object.entries(e.transfert?.payes||{}).filter(([d,m])=>d!==cur()&&num(m)>0).map(([d,m])=>moneyD(num(m),d));
+const venu=e=>{const c=credit(e),a=autreDev(e);return[c>0?`${money(c)} déjà payés à ${e.transfert.deNom}, déduits`:'',a.length?`${a.join(' et ')} payés à ${e.transfert.deNom} dans une autre monnaie, non déduits`:''].filter(Boolean).join('. ')};
 function duDe(e){const c=clById(e.classeId);
   if(e.depart){/* élève parti : seules les tranches arrivées avant son départ restent dues */const f=num(e.depart.frais??c?.frais),q=trAvant(e).reduce((s,x)=>s+num(x.pct),0),d=f*Math.min(q,100)/100;return{frais:d,du:d}}
   if(!c)return{frais:0,du:0};const frais=num(c.frais);const t=today();const pct=(S.cfg.tranches||[]).filter(x=>x.echeance&&x.echeance<=t).reduce((s,x)=>s+num(x.pct),0);return{frais,du:frais*Math.min(pct,100)/100}}
@@ -894,10 +903,10 @@ const classeLe=(c,d)=>S.tous.filter(e=>e.classeId===c&&(!e.depart||e.depart.date
 const stAbs=(c,d)=>Object.fromEntries(classeLe(c,d).filter(e=>absLe(e,d)).map(e=>[e.id,'J']));
 const trAvant=e=>(S.cfg?.tranches||[]).filter(x=>x.echeance&&x.echeance<=e.depart.date);
 function etat(e){const P=S.pa.filter(p=>p.eleveId===e.id);const pi=P.filter(estIns).reduce((s,p)=>s+num(p.montant),0),pm=P.filter(p=>!estIns(p)).reduce((s,p)=>s+num(p.montant),0);
-  const{frais:fm,du:dm}=duDe(e);const fi=fraisIns(e);const resteIns=Math.max(fi-pi,0),resteMin=Math.max(fm-pm,0);const manque=Math.max(dm-pm,0)+resteIns;
-  const k=fm+fi>0&&resteIns<0.001&&resteMin<0.001?'solde':manque<0.001?'ajour':'retard';
+  let{frais:fm,du:dm}=duDe(e);const cr=credit(e);if(e.depart?.vers)fm=dm=pm;else if(cr){fm=Math.max(fm-cr,0);dm=Math.max(dm-cr,0)}const fi=fraisIns(e);const resteIns=Math.max(fi-pi,0),resteMin=Math.max(fm-pm,0);const manque=Math.max(dm-pm,0)+resteIns;
+  const k=(fm+fi>0||cr>0)&&resteIns<0.001&&resteMin<0.001?'solde':manque<0.001?'ajour':'retard';
   return{p:pi+pm,pi,pm,fi,fm,frais:fm+fi,du:dm+fi,reste:resteIns+resteMin,resteIns,resteMin,k,manque}}
-function prochaine(e){const s=etat(e);let left=s.pm;const base=e.depart?num(e.depart.frais??clById(e.classeId)?.frais):s.fm;
+function prochaine(e){const s=etat(e);if(e.depart?.vers)return null;let left=s.pm+credit(e);const base=e.depart?num(e.depart.frais??clById(e.classeId)?.frais):e.transfert?num(clById(e.classeId)?.frais):s.fm;
   for(const t of e.depart?trAvant(e):S.cfg?.tranches||[]){const part=base*num(t.pct)/100;const r=part-left;left=Math.max(left-part,0);if(r>0.001)return{nom:t.nom,m:Math.round(r*100)/100}}
   return s.resteMin>0.001?{nom:'Autre',m:s.resteMin}:null}
 const prochMat=()=>{const yr=(S.cfg?.annee||today().slice(0,4)).slice(0,4).slice(-2);return`${yr}-${String(S.tous.reduce((m,e)=>Math.max(m,parseInt(String(e.matricule).split('-')[1])||0),0)+1).padStart(4,'0')}`};
@@ -1035,7 +1044,7 @@ function rIns(){
   const q=$('#qEl').value.trim().toLowerCase(),c=$('#cEl').value;
   const L=S.el.filter(e=>(!c||e.classeId===c)&&(!q||(nomEl(e)+' '+e.matricule).toLowerCase().includes(q))).sort((a,b)=>nomEl(a).localeCompare(nomEl(b)));
   $('#nbEl').textContent=`(${L.length})`;
-  $('#listEl').innerHTML=L.length?`<table class="stack"><thead><tr><th>Matricule</th><th>Nom complet</th><th>Sexe</th><th>Classe</th><th>Parent</th><th>Téléphone</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc(e.matricule)}</td><td><b>${esc(nomEl(e))}</b>${e.type==='ancien'?' <span class="sm mut">(réinscription)</span>':''}${e.exemple?' <span class="tag t-mid">exemple</span>':''}${tagAbs(e,today())}</td><td>${esc(e.sexe)}</td><td>${esc(clById(e.classeId)?.nom||'—')}</td><td>${esc(e.parent)}</td><td>${esc(e.tel)}</td><td>${ecr('eleves')?`<button class="lnk ecr" data-ed="${esc(e.id)}">Modifier</button>`:''}${peutAbs()?`<button class="lnk" data-dp="${esc(e.id)}">${peutSortir()?'Départ ou absence':'Absence'}</button>`:''}${aDossier(e)?'':`<button class="lnk del ecr adm" data-rm="${esc(e.id)}">Supprimer</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève pour ce filtre.</p>';
+  $('#listEl').innerHTML=L.length?`<table class="stack"><thead><tr><th>Matricule</th><th>Nom complet</th><th>Sexe</th><th>Classe</th><th>Parent</th><th>Téléphone</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc(e.matricule)}</td><td><b>${esc(nomEl(e))}</b>${e.type==='ancien'?' <span class="sm mut">'+(e.transfert?`(venu de ${esc(e.transfert.deNom)})`:'(réinscription)')+'</span>':''}${e.exemple?' <span class="tag t-mid">exemple</span>':''}${tagAbs(e,today())}</td><td>${esc(e.sexe)}</td><td>${esc(clById(e.classeId)?.nom||'—')}</td><td>${esc(e.parent)}</td><td>${esc(e.tel)}</td><td>${ecr('eleves')?`<button class="lnk ecr" data-ed="${esc(e.id)}">Modifier</button>`:''}${peutAbs()?`<button class="lnk" data-dp="${esc(e.id)}">${peutSortir()?'Départ ou absence':'Absence'}</button>`:''}${aDossier(e)?'':`<button class="lnk del ecr adm" data-rm="${esc(e.id)}">Supprimer</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève pour ce filtre.</p>';
   rAnc();
   $('#clrEx').hidden=!S.tous.some(e=>e.exemple);
   eAuto();
@@ -1060,7 +1069,7 @@ $('#fEleve').addEventListener('submit',async ev=>{ev.preventDefault();if(!db)ret
   const id=old?.id||uid();
   const mat=old?.matricule||prochMat();
   const d={matricule:mat,nom:v.nom.toUpperCase(),postnom:v.postnom.toUpperCase(),prenom:v.prenom,type:v.type||'nouveau',sexe:v.sexe,naiss:v.naiss,lieu:v.lieu,classeId:v.classe,parent:v.parent,tel:v.tel,adresse:v.adresse,numId:v.numId,dateInscr:v.date||today()};
-  if(old?.exemple)d.exemple=true;if(old?.absence)d.absence=old.absence;if(old?.depart)d.depart=old.depart;
+  if(old?.exemple)d.exemple=true;if(old?.absence)d.absence=old.absence;if(old?.depart)d.depart=old.depart;if(old?.transfert)d.transfert=old.transfert;
   const im=num($('#e_insM').value),payIns=!old&&!$('#e_insBox').hidden&&$('#e_payIns').checked&&im>0;
   try{await db.doc('eleves/'+id).set(d);let msg=(old?'Modifications enregistrées : ':'Élève inscrit : ')+nomEl(d)+' ('+mat+')';
     if(payIns){const pid=uid();const p={eleveId:id,montant:im,devise:cur(),nature:'inscription',tranche:INS,date:d.dateInscr,mode:mem('mode')||'Espèces',par:d.parent,recu:prochRecu(),t:new Date().toISOString()};
@@ -1125,7 +1134,7 @@ $('#dmListe').addEventListener('click',async ev=>{const x=ev.target.dataset,id=x
   }catch(er){m.textContent='Échec : '+er.message}});
 function journalT(P,full){return`<table class="stack"><thead><tr><th>Reçu</th><th>Date</th><th>Élève</th><th>Classe</th><th>Tranche</th><th class="n">Montant</th>${full?'<th></th>':''}</tr></thead><tbody>${P.map(p=>{const e=S.tous.find(x=>x.id===p.eleveId);return`<tr><td>${esc(p.recu)}</td><td>${esc(fdate(p.date))}</td><td>${esc(e?nomEl(e):'(élève supprimé)')}</td><td>${esc(clById(e?.classeId)?.nom||'')}</td><td>${esc(p.tranche)}</td><td class="n"><b>${esc(money(num(p.montant)))}</b>${p.historique?.length?`<br><span class="tag t-mid" title="${esc(p.historique.map(h=>'Corrigé le '+new Date(h.le).toLocaleString('fr-FR')+' par '+h.par+(h.avant.montant!=null?' (ancien montant : '+money(num(h.avant.montant))+')':'')).join(' | '))}">modifié</span>`:''}</td>${full?`<td><button class="lnk" data-rc="${esc(p.id)}">Reçu</button>${dmAtt(p.id)?'<span class="tag t-mid">Demande en attente</span>':!ecr('paiements')?'':`<button class="lnk ecr" data-mp="${esc(p.id)}">${estCaisse()?'Corriger':'Modifier'}</button><button class="lnk del ecr" data-rp="${esc(p.id)}">Annuler</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`}
 function pInfo(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);const el=$('#p_info');if(!e){el.textContent='';return}const s=etat(e);
-  el.innerHTML=`Minerval annuel <b>${esc(money(s.fm))}</b>${s.fi?` + inscription <b>${esc(money(s.fi))}</b>${s.resteIns<0.001?' (payée)':''}`:''} · déjà payé <b>${esc(money(s.p))}</b> · reste <b>${esc(money(s.reste))}</b> · ${tagEt(s.k)}`}
+  el.innerHTML=`Minerval annuel <b>${esc(money(s.fm))}</b>${s.fi?` + inscription <b>${esc(money(s.fi))}</b>${s.resteIns<0.001?' (payée)':''}`:''} · déjà payé <b>${esc(money(s.p))}</b> · reste <b>${esc(money(s.reste))}</b> · ${tagEt(s.k)}${venu(e)?`<br>${esc(venu(e))}.`:''}`}
 function pAuto(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);if(!e){pInfo();return}
   $('#p_par').value=e.parent||'';$('#p_date').value=today();natAuto()}
 function natAuto(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);const ins=$('#p_nature').value==='inscription';$('#p_trL').hidden=ins;if(!e){pInfo();return}const s=etat(e);const msg=$('#fPaieMsg');
@@ -1200,6 +1209,8 @@ function rBul(){
   if(key!==bKey||!$('#bZone').contains(document.activeElement)){bKey=key;grille()}else majGrille();
   classeT();rClot();
 }
+/* points d'un ancien site qui n'ont pas pu suivre (cours absent ou maximum différent) */
+function avantTxt(e){const A=S.no[e.id]?.avant;if(!A?.length)return'';return`<details class="avT" open><summary>Points de l’ancien site, non repris</summary>${A.map(a=>`<p><b>${esc(a.site)}, ${esc(a.classe||'')}</b></p><ul>${a.cours.map(c=>`<li>${esc(c.nom)} (sur ${esc(c.max??'?')}) : ${COLS.filter(([k])=>c.n?.[k]!=null&&c.n[k]!=='').map(([k,l])=>`${l} ${esc(c.n[k])}`).join(', ')}</li>`).join('')}</ul>`).join('')}<p class="mut sm">Si le cours existe ici sous un autre nom ou avec un autre maximum, saisissez les points à la main.</p></details>`}
 function grille(){const e=S.tous.find(x=>x.id===$('#bEl').value);const z=$('#bZone');
   if(!e){z.innerHTML='<p class="mut">Aucun élève dans cette classe.</p>';return}
   const c=clById(e.classeId);if(!c?.cours?.length){z.innerHTML='<p class="mut">Aucun cours défini pour cette classe. Ajoutez-les dans Paramètres.</p>';return}
@@ -1213,6 +1224,7 @@ function grille(){const e=S.tous.find(x=>x.id===$('#bEl').value);const z=$('#bZo
   <tr class="tot"><td>Place</td><td></td>${COLS.map(([k])=>`<td class="n" data-pl="${k}"></td>`).join('')}</tr>
   <tr class="tot"><td>Conduite</td><td></td>${COLS.map(([k])=>/^P\d$/.test(k)?`<td><select data-cd="${k}" aria-label="Conduite ${k}" ${ecrCl('conduite',e.classeId)&&!verr(k)?'':'disabled'}>${condOpts(S.conduite[e.id]?.c?.[k])}</select></td>`:'<td></td>').join('')}</tr>
   </tbody></table></div><p class="sm" id="bMsg" style="margin:8px 0 0;color:var(--red)"></p><p class="sm" id="bAppr" style="margin:10px 0 0"></p>
+  ${avantTxt(e)}
   <div class="row" style="margin-top:12px"><label style="flex:0 1 280px">Décision de fin d'année (délibération)<select id="bDec" ${aR('admin','etudes')?'':'disabled'}><option value="">— Pas encore décidée —</option>${Object.entries(DEC).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label></div>`;
   majGrille()}
 function majGrille(){const e=S.tous.find(x=>x.id===$('#bEl').value);if(!e)return;const b=bilan(e);const n=S.no[e.id]?.n||{};
@@ -1382,7 +1394,7 @@ function rEnf0(){const z=$('#enfListe');if(ABS===null){ABS=[];chargerAbs()}
     ${ex.length?`<div class="enf-sec"><h4>Examen national</h4><p style="margin:0">${ex.map(([x,r])=>`${esc(x)} : ${r.res==='R'?'<span class="tag t-ok">Réussi</span>':r.res==='E'?'<span class="tag t-bad">Échoué</span>':'inscrit, résultat pas encore connu'}${r.pts?` (${esc(r.pts)})`:''}`).join('<br>')}</p></div>`:''}
     <div class="enf-sec"><h4>Absences et retards</h4>${A.length?`<table class="stack"><thead><tr><th>Date</th><th>Statut</th></tr></thead><tbody>${A.slice(0,30).map(a=>`<tr><td>${esc(fdate(a.jour))}</td><td>${esc(ST_AP[a.statut]||a.statut)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:0">Aucune absence ni aucun retard enregistré.</p>'}</div>
     <div class="enf-sec"><h4>Sanctions</h4>${SA.length?`<table class="stack"><thead><tr><th>Date</th><th>Nature</th><th>Motif</th></tr></thead><tbody>${SA.map(d=>`<tr><td>${esc(fdate(d.date))}</td><td>${esc(d.nature)}</td><td>${esc(d.motif)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:0">Aucune sanction.</p>'}</div>
-    <div class="enf-sec"><h4>Paiements</h4><p class="sm" style="margin:0 0 8px">Payé : <b>${esc(money(st.p))}</b> sur ${esc(money(st.frais))} ${e.depart?'dus au départ':"pour l'année"}${st.manque>0.001?` · <span style="color:var(--red)">en retard de ${esc(money(st.manque))}</span>`:''}${nx?` · prochaine tranche : ${esc(nx.nom)}, ${esc(money(nx.m))}`:''}</p>
+    <div class="enf-sec"><h4>Paiements</h4><p class="sm" style="margin:0 0 8px">Payé : <b>${esc(money(st.p))}</b> sur ${esc(money(st.frais))} ${e.depart?'dus au départ':"pour l'année"}${st.manque>0.001?` · <span style="color:var(--red)">en retard de ${esc(money(st.manque))}</span>`:''}${nx?` · prochaine tranche : ${esc(nx.nom)}, ${esc(money(nx.m))}`:''}${venu(e)?`<br>${esc(venu(e))}.`:''}</p>
       ${P.length?`<table class="stack"><thead><tr><th>Date</th><th>Objet</th><th class="n">Montant</th><th>Reçu</th></tr></thead><tbody>${P.map(p=>`<tr><td>${esc(fdate(p.date))}</td><td>${esc(p.tranche)}</td><td class="n">${esc(money(num(p.montant)))}</td><td><button class="lnk" data-rc="${esc(p.id)}">${esc(p.recu)}</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut" style="margin:0">Aucun paiement enregistré.</p>'}</div>
     </div>`}).join('')}
 $('#enfListe').addEventListener('click',ev=>{const b=ev.target.dataset.bul,r=ev.target.dataset.rc;avecEnf(()=>{if(b)bulletin(S.tous.find(x=>x.id===b));if(r){const p=S.pa.find(x=>x.id===r);if(p)recu(p)}})});
@@ -1566,9 +1578,10 @@ function decrire(a){const av=a.avant||{},ap=a.apres||{},d=a.action==='delete'?av
     return['Modification de paiement',`Reçu ${ap.recu} · ${qui} · ${diffTxt(av,ap,['montant','tranche','date','mode','par','eleveId'])}`]}
   if(a.collection==='demandes'){const c=d.type==='correction'?'correction':'annulation';return[{attente:'Demande de la caisse',acceptee:'Demande acceptée',refusee:'Demande refusée',retiree:'Demande retirée'}[d.statut]||'Demande',`${c} du reçu ${d.recu||''} · ${elNom(d.avant?.eleveId)} · ${d.motif||''}`]}
   if(a.collection==='eleves'){const n=[d.nom,d.postnom,d.prenom].filter(Boolean).join(' ');
+    if(a.action==='insert'&&d.transfert)return['Arrivée d’un autre site',`${n} · de ${d.transfert.deNom||''} · ${clById(d.classeId)?.nom||''} · ${d.matricule||''}`];
     if(a.action==='insert')return['Inscription',`${n} · ${clById(d.classeId)?.nom||''} · ${d.matricule||''}`];
     if(a.action==='delete')return['Suppression d’élève',`${n} · ${d.matricule||''}`];
-    if(ap.depart&&!av.depart)return['Départ d’un élève',`${n} · ${DEP[ap.depart.motif]||''} le ${fdate(ap.depart.date)}`];if(av.depart&&!ap.depart)return['Retour d’un élève',`${n} · ${clById(ap.classeId)?.nom||''}`];
+    if(ap.depart?.vers&&!av.depart)return['Transfert vers un autre site',`${n} · ${ap.depart.destination||''}, le ${fdate(ap.depart.date)}`];if(ap.depart&&!av.depart)return['Départ d’un élève',`${n} · ${DEP[ap.depart.motif]||''} le ${fdate(ap.depart.date)}`];if(av.depart&&!ap.depart)return['Retour d’un élève',`${n} · ${clById(ap.classeId)?.nom||''}`];
     if(JSON.stringify(av.absence||0)!==JSON.stringify(ap.absence||0))return[ap.absence?'Absence longue':'Fin d’absence',`${n}${ap.absence?` · ${ABSL[ap.absence.type]||''} du ${fdate(ap.absence.du)}${ap.absence.au?` au ${fdate(ap.absence.au)}`:''}`:''}`];
     return['Modification de fiche',`${n} · ${diffTxt(av,ap,['nom','postnom','prenom','sexe','naiss','lieu','classeId','parent','tel','adresse','type'])}`]}
   if(a.collection==='notes'){const ch=[];const A=av.n||{},B=ap.n||{};
@@ -1700,7 +1713,7 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 /* ---------- nouvelle version disponible ----------
    Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
-const VERSION=11;
+const VERSION=12;
 (()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
   try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
   const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
@@ -1752,7 +1765,23 @@ async function dpRpc(n,a,demo){if(window.__DEMO){const{id,...d}=S.tous.find(x=>x
 function dpOuvrir(id){DP=S.tous.find(x=>x.id===id);if(!DP)return;$('#fDp').reset();const a=DP.absence;$('#dpT').textContent=nomEl(DP);$('#dpS').textContent=[clById(DP.classeId)?.nom,'matricule '+DP.matricule].filter(Boolean).join(', ');
   $('#dpC').hidden=!peutSortir();$('#dpC [value=abs]').checked=true;$('#dpAd').value=$('#dpDd').value=today();$('#dpDd').max=today();if(DP.dateInscr)$('#dpDd').min=DP.dateInscr;else $('#dpDd').removeAttribute('min');
   if(a){$('#dpAt').value=a.type;$('#dpAd').value=a.du;$('#dpAu').value=a.au||''}$('#dpFin').hidden=!a;$('#dpE').textContent='';dpVoir();$('#dpDlg').showModal()}
-function dpVoir(){const dep=$('#dpC [value=dep]').checked;$('#dpA').hidden=dep;$('#dpD').hidden=!dep;$('#dpDeL').hidden=$('#dpDm').value!=='transfert';$('#dpFin').hidden=dep||!DP.absence;$('#dpAuL').textContent=$('#dpAt').value==='exclusion'?'Dernier jour':'Dernier jour (vide si inconnu)';
+/* transfert entre deux sites : réservé à la direction des deux sites. L'aperçu suit les mêmes règles que la base. */
+const trSites=()=>peutSortir()&&!GROUPE?SITES.filter(x=>x.id!==SITE&&x.ouvert&&x.roles.some(y=>['admin','directeur','etudes'].includes(y))):[];let TRC={};
+$('#dpTr').onclick=()=>{const e=DP,L=trSites();$('#dpDlg').close();$('#trT').textContent='Transférer '+nomEl(e);$('#trS').textContent=[SITES.find(x=>x.id===SITE)?.nom,clById(e.classeId)?.nom,'matricule '+e.matricule].filter(Boolean).join(', ');$('#trE').textContent='';$('#trD').value=today();$('#trD').max=today();if(e.dateInscr)$('#trD').min=e.dateInscr;else $('#trD').removeAttribute('min');
+  $('#trSi').innerHTML=(L.length>1?'<option value="">Choisissez</option>':'')+L.map(x=>`<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('');TRC={};trSite();$('#trDlg').showModal()};
+async function trSite(){const id=$('#trSi').value,c=$('#trCl');c.innerHTML='';$('#trI').innerHTML='';if(!id)return;if(!TRC[id]){c.innerHTML='<option value="">Chargement…</option>';const{data,error}=await sb.from('docs').select('data').eq('collection','config').eq('id','main').setHeader('x-elimu-site',id).maybeSingle();if($('#trSi').value!==id)return;if(error||!data){c.innerHTML='';$('#trE').textContent='Les classes de ce site n’ont pas pu être chargées. Vérifiez votre connexion Internet.';return}TRC[id]=data.data}
+  const n=clById(DP.classeId)?.nom||'',L=TRC[id].classes||[];c.innerHTML='<option value="">Choisissez</option>'+L.map(x=>`<option value="${esc(x.id)}"${x.nom.trim().toLowerCase()===n.trim().toLowerCase()?' selected':''}>${esc(x.nom)}</option>`).join('');trVoir()}
+function trVoir(){const id=$('#trSi').value,cfg=TRC[id],k2=cfg?.classes?.find(x=>x.id===$('#trCl').value),z=$('#trI');if(!k2){z.innerHTML='';return}const e=DP,k1=clById(e.classeId),nom=SITES.find(x=>x.id===id).nom,ici=SITES.find(x=>x.id===SITE).nom,li=[];
+  const A=Object.entries(S.no[e.id]?.n||{}).filter(([,n])=>Object.values(n||{}).some(v=>v!=null&&v!=='')),pas=A.filter(([c])=>{const m=k1?.cours?.find(x=>x.nom===c)?.max;return!k2.cours?.some(x=>x.nom.trim().toLowerCase()===c.trim().toLowerCase()&&String(x.max)===String(m))}).map(([c])=>c);
+  li.push(A.length?`<b>Points :</b> ${A.length-pas.length} cours sur ${A.length} suivent l’élève.${pas.length?` Non repris : ${esc(pas.join(', '))} (cours absent ou maximum différent). Ces points resteront visibles sur son bulletin à ${esc(nom)}, à saisir à la main.`:''}`:'<b>Points :</b> aucun pour le moment.');
+  if(voitCaisse()){const d2=cfg.devise||'USD',s=etat(e),cr=S.pa.filter(p=>p.eleveId===e.id&&!estIns(p)).reduce((t,p)=>t+num(p.montant),0)+credit(e),fr=num(k2.frais);li.push(d2===cur()?`<b>Minerval :</b> ${esc(money(cr))} déjà payés. ${esc(nom)} réclamera ${esc(money(Math.max(fr-cr,0)))} sur ${esc(money(fr))}${cr>fr?`. L’élève a payé ${esc(money(cr-fr))} de plus que les frais de ${esc(nom)}`:''}. ${esc(ici)} ne réclamera plus de minerval.`:`<b>Minerval :</b> ${esc(money(cr))} déjà payés, mais ${esc(nom)} compte dans une autre monnaie. Ce montant sera affiché, <b>pas déduit</b>.`);if(s.resteIns>0.001)li.push(`<b>Inscription :</b> ${esc(money(s.resteIns))} restent dus à ${esc(ici)}. ${esc(nom)} n’en demande pas de nouveaux.`)}
+  else li.push(`<b>Minerval :</b> les paiements restent à ${esc(ici)} et seront déduits des frais de ${esc(nom)}, si les deux sites utilisent la même monnaie.`);
+  li.push(`<b>Parents :</b> ils gardent le même compte et verront leur enfant à ${esc(nom)}.`,`<b>Absences et sanctions :</b> elles restent dans le dossier de ${esc(ici)}.`);z.innerHTML='<ul>'+li.map(x=>`<li>${x}</li>`).join('')+'</ul>'}
+$('#trSi').addEventListener('change',()=>{$('#trE').textContent='';trSite()});$('#trCl').addEventListener('change',trVoir);
+$('#fTr').addEventListener('submit',async ev=>{ev.preventDefault();const e=DP,id=$('#trSi').value,c=$('#trCl').value,d=$('#trD').value,m=$('#trE'),b=$('#trOk');m.textContent='';if(!id||!c){m.textContent='Choisissez le site et la classe.';return}if(!d||d>today()){m.textContent='Choisissez une date, au plus tard aujourd’hui.';return}
+  b.disabled=true;const{data,error}=await sb.rpc('transferer_eleve',{p_id:e.id,p_site:id,p_classe:c,p_date:d});b.disabled=false;if(error){m.textContent='Pas transféré : '+anErr(error);return}
+  $('#trDlg').close();APPEL.key='';const nom=SITES.find(x=>x.id===id).nom;await db.recharger().catch(()=>{});$('#fEleveMsg').textContent=$('#anMsg').textContent=`${nomEl(e)} est maintenant à ${nom}, matricule ${data?.matricule||''}.${data?.reste?.length?` Points à reprendre à la main : ${data.reste.join(', ')}.`:''}`});
+function dpVoir(){$('#dpTr').hidden=!trSites().length||!$('#dpC [value=dep]').checked;const dep=$('#dpC [value=dep]').checked;$('#dpA').hidden=dep;$('#dpD').hidden=!dep;$('#dpDeL').hidden=$('#dpDm').value!=='transfert';$('#dpFin').hidden=dep||!DP.absence;$('#dpAuL').textContent=$('#dpAt').value==='exclusion'?'Dernier jour':'Dernier jour (vide si inconnu)';
   $('#dpOk').textContent=dep?'Enregistrer le départ':DP.absence?'Modifier l’absence':'Enregistrer l’absence';
   if(!dep){$('#dpI').textContent='L’élève garde sa place dans la classe. À l’appel, il sera déjà marqué « Absent justifié » pendant cette période.';return}
   let t='L’élève quitte la classe et passe dans « Anciens élèves ». Rien n’est effacé, et vous pourrez le réintégrer.';
@@ -1770,7 +1799,7 @@ $('#fDp').addEventListener('submit',ev=>{ev.preventDefault();const e=DP,b=$('#dp
 $('#dpFin').onclick=()=>{const e=DP;APPEL.key='';dpFaire($('#dpFin'),$('#dpE'),()=>dpRpc('absence_eleve',{p_id:e.id,p_type:null},d=>{delete d.absence;return d}),`${nomEl(e)} est revenu : son absence est terminée.`)};
 function rAnc(){const T=S.tous.filter(e=>e.depart),q=$('#qAn').value.trim().toLowerCase();$('#anc').hidden=!T.length;if(!T.length)return;$('#nbAn').textContent=`(${T.length})`;
   const L=T.filter(e=>!q||(nomEl(e)+' '+e.matricule).toLowerCase().includes(q)).sort((a,b)=>String(b.depart.date).localeCompare(String(a.depart.date))),k=voitCaisse();
-  $('#listAn').innerHTML=L.length?`<table class="stack"><thead><tr><th>Élève</th><th>Dernière classe</th><th>Départ</th>${k?'<th class="n">Reste à payer</th>':''}<th></th></tr></thead><tbody>${L.map(e=>{const s=etat(e);return`<tr><td><b>${esc(nomEl(e))}</b> <span class="mut sm">${esc(e.matricule)}</span></td><td>${esc(e.depart.classe||clById(e.classeId)?.nom||'—')}</td><td>${esc(fdate(e.depart.date))}, ${esc((DEP[e.depart.motif]||DEP.autre).toLowerCase())}${e.depart.destination?` vers ${esc(e.depart.destination)}`:''}</td>${k?`<td class="n">${s.reste>0.001?`<b style="color:var(--red)">${esc(money(s.reste))}</b>`:'Rien'}</td>`:''}<td>${peutAbs()?`<button class="lnk" data-at="${esc(e.id)}">Attestation de sortie</button>`:''}${peutSortir()?`<button class="lnk" data-re="${esc(e.id)}">Réintégrer</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Aucun ancien élève pour cette recherche.</p>'}
+  $('#listAn').innerHTML=L.length?`<table class="stack"><thead><tr><th>Élève</th><th>Dernière classe</th><th>Départ</th>${k?'<th class="n">Reste à payer</th>':''}<th></th></tr></thead><tbody>${L.map(e=>{const s=etat(e);return`<tr><td><b>${esc(nomEl(e))}</b> <span class="mut sm">${esc(e.matricule)}</span></td><td>${esc(e.depart.classe||clById(e.classeId)?.nom||'—')}</td><td>${esc(fdate(e.depart.date))}, ${esc((DEP[e.depart.motif]||DEP.autre).toLowerCase())}${e.depart.destination?` vers ${esc(e.depart.destination)}`:''}</td>${k?`<td class="n">${s.reste>0.001?`<b style="color:var(--red)">${esc(money(s.reste))}</b>`:'Rien'}</td>`:''}<td>${peutAbs()?`<button class="lnk" data-at="${esc(e.id)}">Attestation de sortie</button>`:''}${peutSortir()&&!e.depart.vers?`<button class="lnk" data-re="${esc(e.id)}">Réintégrer</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Aucun ancien élève pour cette recherche.</p>'}
 $('#qAn').addEventListener('input',rAnc);
 $('#listAn').addEventListener('click',ev=>{const{at,re}=ev.target.dataset;if(at)attestation(S.tous.find(x=>x.id===at));
   if(re){DP=S.tous.find(x=>x.id===re);$('#reT').textContent='Réintégrer '+nomEl(DP);$('#reE').textContent='';$('#reC').innerHTML=classes().map(c=>`<option value="${esc(c.id)}"${c.id===DP.classeId?' selected':''}>${esc(c.nom)}</option>`).join('');$('#reDlg').showModal()}});
@@ -2414,6 +2443,11 @@ html body #siL button{display:block;width:100%;min-height:64px;padding:12px 18px
 /* ===== tous les sites ===== */
 #grT{margin-bottom:18px}#grT .kpi b{overflow-wrap:anywhere}#grC h3{margin:0 0 10px}#grC .acts{margin:16px 0 0}.grTb td{vertical-align:top;line-height:1.5}.grTb .grX td{background:light-dark(#EEF4FE,#0B2452);border-top:2px solid light-dark(#7E97C2,#5B78AE)}
 html body #siL .siT{border:2px solid #FFB81C;background:light-dark(#FFF8E6,#3A3215)}html body #siL .siT[aria-current]{border-color:#1D5FD1}
+
+/* ===== transfert entre sites ===== */
+html body #dpTr{display:block;width:100%;min-height:48px;margin:16px 0 12px;padding:10px 16px;border:2px solid #FFB81C;border-radius:12px;background:light-dark(#FFF8E6,#3A3215);color:light-dark(#0F2F66,#fff);text-align:left;font-weight:700;text-decoration:none}html body #dpTr[hidden]{display:none}
+#trDlg{margin:auto;border:0;border-radius:16px;padding:24px;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;background:light-dark(#fff,#102C5C);color:light-dark(#0F2F66,#fff)}#trDlg::backdrop{background:rgb(6 18 44/.72)}#trDlg h3{margin:0;font-size:22px}#trS{margin:2px 0 14px}
+#trI ul{margin:14px 0;padding:14px 18px;list-style:none;display:grid;gap:9px;border-radius:12px;background:light-dark(#EEF4FE,#0B2452);line-height:1.5}.avT{margin-top:14px;padding:12px 16px;border-radius:12px;background:light-dark(#FFF8E6,#3A3215)}.avT summary{cursor:pointer;font-weight:700;min-height:28px}.avT p{margin:8px 0 2px}.avT ul{margin:0;padding-left:18px}
 </style>
 <script>(()=>{const d=document.getElementById('film');if(!d)return;const v=d.querySelector('video');
 document.querySelectorAll('[data-film]').forEach(b=>b.addEventListener('click',()=>{if(!v.src)v.src=v.dataset.src;d.showModal();v.play().catch(()=>{})}));
