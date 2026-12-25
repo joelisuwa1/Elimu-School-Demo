@@ -1113,6 +1113,18 @@ let ECOLE=null,SUPER=false;
 let SITES=[],SITE=null;const multi=()=>SITES.length>1;
 /* vue « Tous les sites » : réservée à ceux qui dirigent au moins deux sites. GD : données lues, site par site. */
 const DIRS=['admin','directeur','promoteur'];let GROUPE=false,GD={},GRLE=null;const dirS=()=>SITES.filter(x=>x.roles.some(y=>DIRS.includes(y))),dirO=()=>dirS().filter(x=>x.ouvert);
+/* école archivée : son administrateur ou son promoteur prend la sauvegarde avant l'effacement (docs/anciennes-ecoles.sql) */
+async function ecranDepart(){let A=null;try{const{data,error}=await sb.rpc('mon_archive');if(!error)A=data}catch{}if(!A?.nom)return false;
+  const fj=t=>new Date(t).toLocaleDateString('fr-FR',{timeZone:'Africa/Kinshasa'});attente(`${A.nom} : espace fermé`,`Vos données sont gardées jusqu’au ${fdate(A.efface_le)}. Avant cette date, téléchargez votre sauvegarde. Après, elles pourront être effacées définitivement.`);
+  const z=$('#ovAucun .acts');z.insertAdjacentHTML('beforebegin',`<div id="svZ"><p class="sm" id="svM" role="status" style="margin:14px 0;font-weight:700">${A.sauve_le?`Sauvegarde déjà téléchargée le ${fj(A.sauve_le)}.`:'Sauvegarde pas encore téléchargée.'}</p><div class="acts" style="flex-direction:column;align-items:stretch"><button type="button" class="pri" id="svS">Télécharger la sauvegarde</button><button type="button" id="svX">Télécharger les listes pour Excel</button></div><p class="sm mut" style="margin:14px 0 0">Gardez ces fichiers en lieu sûr : ils contiennent les noms, les points et les paiements. Pour rouvrir votre école, écrivez à ${CONTACT}.</p></div>`);$('#aucunOut').className='';$('#aucunOut').textContent='Se déconnecter';
+  let B=null;const lire=async()=>{if(B)return B;const o={};let n=0;for(;;){$('#svM').textContent=n?`${n} éléments lus…`:'Lecture des données…';const{data,error}=await sb.rpc('sauvegarde_depart',{p_apres:n});if(error)throw new Error(error.message);data.forEach(x=>{(o[x.c]??={})[x.i]=x.d});n+=data.length;if(data.length<1000)break}if(!n)throw new Error('aucune donnée reçue');return B={o,n}};
+  const f=(id,g)=>{$(id).onclick=async()=>{const L=['#svS','#svX'].map($);L.forEach(b=>b.disabled=true);try{const b=await lire();await g(b)}catch(e){$('#svM').textContent='Échec : '+e.message+'. Vérifiez votre connexion, puis recommencez.'}L.forEach(b=>b.disabled=false)}},nom=A.nom.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,' ').trim();
+  f('#svS',async({o,n})=>{const{main,...reste}=o.config||{};save(`Sauvegarde ${nom} ${today()}.json`,JSON.stringify({format:'gestion-scolaire',version:1,exporte:new Date().toISOString(),...Object.fromEntries(Object.entries(o).filter(([k])=>k!=='config')),config:main,reglages:reste}),'application/json');const{error}=await sb.rpc('sauvegarde_recue');$('#svM').textContent=error?`Fichier téléchargé (${n} éléments), mais l’envoi de la confirmation a échoué.`:`Sauvegarde téléchargée : ${n} éléments. Vérifiez que le fichier est bien dans vos téléchargements.`});
+  f('#svX',async({o})=>{const E=o.eleves||{},C=Object.fromEntries((o.config?.main?.classes||[]).map(c=>[c.id,c.nom])),el=i=>{const e=E[i]||{};return[e.matricule,nomEl(e),C[e.classeId]||e.depart?.classe||'']},bom='\ufeff';
+    save(`Eleves ${nom}.csv`,bom+csv([['Matricule','Nom complet','Classe','Sexe','Naissance','Lieu','Parent','Téléphone','Adresse','Inscrit le'],...Object.keys(E).map(i=>{const e=E[i];return[...el(i),e.sexe,e.naiss,e.lieu,e.parent,e.tel,e.adresse,e.dateInscr]})]),'text/csv');await new Promise(r=>setTimeout(r,600));
+    save(`Paiements ${nom}.csv`,bom+csv([['Reçu','Date','Matricule','Élève','Classe','Objet','Montant','Devise','Mode','Payé par'],...Object.values(o.paiements||{}).sort((a,b)=>String(a.recu).localeCompare(String(b.recu))).map(p=>[p.recu,p.date,...el(p.eleveId),p.tranche,p.montant,p.devise,p.mode,p.par])]),'text/csv');await new Promise(r=>setTimeout(r,600));
+    save(`Points ${nom}.csv`,bom+csv([['Matricule','Élève','Classe','Cours','Période','Points'],...Object.entries(o.notes||{}).flatMap(([i,d])=>Object.entries(d.n||{}).flatMap(([c,v])=>Object.entries(v||{}).filter(([,x])=>x!==''&&x!=null).map(([q,x])=>[...el(i),c,q,x])))]),'text/csv');
+    $('#svM').textContent='Trois listes téléchargées : élèves, paiements et points. Elles ne remplacent pas la sauvegarde.'});return true}
 function attente(t,m){const o=$('#ovAucun');o.querySelector('h2').textContent=t;o.querySelector('p').textContent=m;o.hidden=false}
 const VUES={admin:['menu','accueil','inscriptions','minerval','bulletins','discipline','examens','rapports','activite','personnel','parametres'],
   directeur:['menu','accueil','inscriptions','minerval','bulletins','discipline','examens','rapports','activite','personnel'],
@@ -2172,9 +2184,9 @@ let ABO=null;const CONTACT='contact@elimu-school.com';
 const ABOMAIL='mailto:'+CONTACT+'?subject=Abonnement%20Elimu%20School',enEssai=()=>ROLE.role==='admin'&&!SUPER&&!!ABO?.abo_essai&&ABO.abo_etat==='ok'&&ABO.abo_jours!=null;
 const jrs=n=>`${n} jour${n>1?'s':''}`;
 const msgFerme=(role,etat,essai)=>role==='admin'&&essai&&etat==='termine'
-  ?['Période d’essai terminée','Pour continuer avec Elimu School, abonnez-vous en écrivant à '+CONTACT+'. Vos données sont conservées : vous retrouverez tout.']
+  ?['Période d’essai terminée','Pour continuer avec Elimu School, abonnez-vous en écrivant à '+CONTACT+'. Vous retrouverez toutes vos données. Si vous arrêtez, vous aurez 30 jours pour télécharger votre sauvegarde avant leur effacement.']
   :role==='admin'
-  ?[etat==='suspendue'?'Accès suspendu':'Abonnement terminé',(etat==='suspendue'?'L’accès de votre école à Elimu School est suspendu. Contactez-nous pour le rétablir : ':'L’abonnement de votre école est terminé. Contactez Elimu School pour le renouveler : ')+CONTACT+'. Vos données sont conservées.']
+  ?[etat==='suspendue'?'Accès suspendu':'Abonnement terminé',(etat==='suspendue'?'L’accès de votre école à Elimu School est suspendu. Contactez-nous pour le rétablir : ':'L’abonnement de votre école est terminé. Contactez Elimu School pour le renouveler : ')+CONTACT+'. Vos données ne sont pas effacées. Si votre école arrête, elle a 30 jours pour télécharger sa sauvegarde.']
   :['Service indisponible','Le service est momentanément indisponible pour votre école. Adressez-vous à l’administration de l’école.'];
 async function contexte(){const{data,error}=await sb.rpc('mon_contexte');if(error)return null;return(Array.isArray(data)?data[0]:data)||null}
 /* une fois par minute : si l'école vient d'être fermée, on efface l'écran et on déconnecte */
@@ -2446,7 +2458,7 @@ async function demarrer(session){
   ECOLE=ROLE.ecole_id||null;SUPER=false;
   try{const c=await contexte();
     if(c){ABO=c;SUPER=!!c.super;ECOLE=c.ecole_id||null;
-      if(c.ecole_id&&!c.ecole_active&&!SUPER){clearTimeout(t0);attente(...msgFerme(c.role,c.abo_etat||'suspendue',c.abo_essai));return}
+      if(c.ecole_id&&!c.ecole_active&&!SUPER){clearTimeout(t0);if(['admin','promoteur'].some(r=>(ROLE.roles||[ROLE.role]).includes(r))&&await ecranDepart())return;attente(...msgFerme(c.role,c.abo_etat||'suspendue',c.abo_essai));return}
       if(!c.ecole_id&&!re){ROLE.role='aucun';ROLE.roles=['aucun']}
       /* compte principal sans école, ou dont l'école est fermée : son espace est Elimu Admin */
       if(SUPER&&(!c.ecole_id||!c.ecole_active)){location.replace('/admin');return}}}catch{}
