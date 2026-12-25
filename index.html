@@ -304,6 +304,7 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
     <p class="sm" id="p_info" style="margin:12px 0 0"></p>
     <p class="sm" id="pEditInfo" hidden style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 22%,transparent);font-weight:600"></p>
     <div class="acts"><button class="pri" type="submit" id="pSubmit">Enregistrer et émettre le reçu</button><button type="button" id="pEditX" hidden>Annuler la modification</button><span class="mut sm" id="fPaieMsg" style="align-self:center"></span></div>
+    <div class="waP" id="waP" role="status" hidden></div>
   </form>
   <div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
@@ -321,6 +322,7 @@ label.chk input{width:22px;min-height:22px;height:22px;flex:none}
   </div>
   <div class="card">
     <h3 style="margin-bottom:8px">Journal des paiements</h3>
+    <p class="sm mut" id="waS" style="margin:0 0 8px" hidden></p>
     <div class="scroll" id="journal"></div>
     <div class="acts"><button id="csvPa">Télécharger le journal (CSV)</button></div>
   </div>
@@ -783,6 +785,7 @@ td.n{white-space:nowrap}
   <div class="dpG"><label>Nouveau site<select id="trSi" required></select></label><label>Classe dans ce site<select id="trCl" required></select></label><label>Date du transfert<input type="date" id="trD" required></label></div>
   <div id="trI" role="status"></div><p class="dpE" id="trE" role="alert"></p>
   <div class="acts"><button type="submit" class="pri" id="trOk">Transférer l’élève</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
+<dialog id="waDlg" aria-labelledby="waT"><form id="fWa"><h3 id="waT">Numéro WhatsApp du parent</h3><p class="mut" id="waX"></p><label>Téléphone du parent<input id="waN" type="tel" inputmode="tel" autocomplete="off" maxlength="40" placeholder="0812345678" required></label><p class="dpE" id="waE" role="alert"></p><div class="acts"><button type="submit" class="pri">Enregistrer le numéro</button><button type="button" id="waNo">Annuler</button></div></form></dialog>
 <dialog id="reDlg" aria-labelledby="reT"><form id="fRe"><h3 id="reT"></h3><p class="mut">Il retrouve tout son dossier : paiements, reçus, points et sanctions. Les tranches de l’année seront de nouveau comptées.</p><label>Classe<select id="reC" required></select></label><p class="dpE" id="reE" role="alert"></p><div class="acts"><button type="submit" class="pri">Réintégrer l’élève</button><button type="button" data-dpx>Annuler</button></div></form></dialog>
 <dialog id="roDlg" aria-labelledby="roT"><p class="roS" id="roS"></p><h3 id="roT"></h3><div id="roC"></div><div class="acts"><button type="button" class="pri" id="roOk">J’ai compris</button><a id="roGo" href="#menu"></a></div><p class="roE" id="roE"></p></dialog>
 <dialog id="prDlg" aria-labelledby="prT"><form id="fPr"><h3 id="prT" tabindex="-1" autofocus></h3><p class="mut" id="prS"></p><label>Nom affiché<input id="prN" maxlength="80"></label><p class="prH">Ses rôles dans l’école</p><div class="blR" id="prR"></div><div class="prB"><div class="roA" aria-live="polite"></div><p class="dpE" id="prE" role="alert"></p><div class="acts"><button class="pri" id="prOk">Enregistrer</button><button type="button" id="prNo">Annuler</button></div></div></form></dialog>
@@ -964,7 +967,7 @@ function prMock(n,a){const no=m=>({data:null,error:{message:m}}),ok=d=>{save();r
   D.data={...x,statut:a.p_ok?'acceptee':'refusee',decidePar:moi,decideLe:le,note:a.p_note||'',...(res?{resultat:res}:{})};return ok(res||'ok')}
  if((n==='decider_demande'||n==='caisse_accord')&&x&&!x.niveau){if(R.role==='admin'&&limite())return no('Seule la direction peut répondre à une demande.')}
  return null}
-function cjMock(n,a){const pm=prMock(n,a);if(pm)return pm;if(n==='taux_fixer')return txMock(a);if(!/^caisse_/.test(n)&&!(n==='decider_demande'||n==='retirer_demande'))return null;const no=m=>({data:null,error:{message:m}}),le=new Date().toISOString(),ro=(...x)=>x.some(y=>RS.includes(y)),moi=NOMS[R.role]||{caisse:'M. MAKIESE'}[R.role]||R.role+'@exemple.cd',O=()=>rows.filter(r=>r.collection==='caisse'),JR=()=>rows.filter(r=>r.collection==='journees').map(r=>r.data).sort((x,y)=>x.date.localeCompare(y.date)),fin=d=>{save();return{data:d,error:null}},op=O().find(r=>r.id===a.p_id),nb=x=>+x||0;
+function cjMock(n,a){const pm=prMock(n,a);if(pm)return pm;if(n==='taux_fixer')return txMock(a);if(/recu.*whatsapp/.test(n))return waMock(n,a);if(!/^caisse_/.test(n)&&!(n==='decider_demande'||n==='retirer_demande'))return null;const no=m=>({data:null,error:{message:m}}),le=new Date().toISOString(),ro=(...x)=>x.some(y=>RS.includes(y)),moi=NOMS[R.role]||{caisse:'M. MAKIESE'}[R.role]||R.role+'@exemple.cd',O=()=>rows.filter(r=>r.collection==='caisse'),JR=()=>rows.filter(r=>r.collection==='journees').map(r=>r.data).sort((x,y)=>x.date.localeCompare(y.date)),fin=d=>{save();return{data:d,error:null}},op=O().find(r=>r.id===a.p_id),nb=x=>+x||0;
  const ferme=d=>JR().some(j=>j.statut==='cloturee'&&d>=j.depuis&&d<=j.date),NF=no('La caisse de cette journée est clôturée. Demandez à la direction de la rouvrir.');
  if(!/^caisse_/.test(n)){const D=rows.find(r=>r.collection==='demandes'&&r.id===a.p_id);if(!D?.data.operationId)return null;if(D.data.statut!=='attente')return no('Cette demande a déjà reçu une réponse.');if(n==='retirer_demande'){if(!ro('caisse'))return no('Impossible.');D.data={...D.data,statut:'retiree',decideLe:le};return fin('ok')}
   if(!ro('admin','directeur','promoteur'))return no('Seule la direction peut répondre à une demande.');const o=O().find(r=>r.id===D.data.operationId);if(a.p_ok){if(ferme(o.data.date))return NF;o.data={...o.data,annule:{le,par:D.data.par,valide:moi,motif:D.data.motif}}}D.data={...D.data,statut:a.p_ok?'acceptee':'refusee',decidePar:moi,decideLe:le,note:a.p_note||''};return fin('ok')}
@@ -984,6 +987,11 @@ function cjMock(n,a){const pm=prMock(n,a);if(pm)return pm;if(n==='taux_fixer')re
   ['USD','CDF'].forEach(k=>{c.attendu[k]=Math.round((nb(ou[k])+c.recus[k]+c.entrees[k]+c.changeE[k]-c.depenses[k]-c.banque[k]-c.changeS[k])*100)/100;c.ecart[k]=Math.round((nb(a.p_compte[k])-c.attendu[k])*100)/100});
   if((c.ecart.USD||c.ecart.CDF)&&String(a.p_explication||'').trim().length<5)return no('Il y a un écart : écrivez une explication.');const j={...c,date:d,depuis:de,statut:'cloturee',ouverture:ou,compte:a.p_compte,explication:a.p_explication||'',par:moi,parId:R.role,le,rouvertures:av?.rouvertures||[]},y=rows.find(r=>r.collection==='journees'&&r.id===d);if(y)y.data=j;else rows.push({collection:'journees',id:d,data:j});return fin(j)}
  return null}
+/* reçus sur WhatsApp : mêmes règles que docs/recus-whatsapp.sql */
+function waMock(n,a){const L=JSON.parse(localStorage.getItem(K+'_wa')||'null')||waSem(),no=m=>({data:null,error:{message:m}});localStorage.setItem(K+'_wa',JSON.stringify(L));if(n==='recus_whatsapp_liste')return['admin','directeur','promoteur','caisse'].some(x=>RS.includes(x))?{data:L,error:null}:no('Votre rôle ne permet pas de voir les reçus.');
+ if(!RS.includes('admin')&&!RS.includes('caisse'))return no('Seule la caisse envoie les reçus.');const p=rows.find(r=>r.collection==='paiements'&&r.id===a.p_paiement);if(!p)return no('Reçu introuvable.');L.recus[p.id]={v:(p.data.historique||[]).length,le:new Date().toISOString(),par:NOMS[R.role]||'M. MAKIESE',tel:rows.find(r=>r.collection==='eleves'&&r.id===p.data.eleveId)?.data.tel};L.depuis=L.depuis||new Date().toISOString();localStorage.setItem(K+'_wa',JSON.stringify(L));return{data:null,error:null}}
+/* au départ : les reçus d'hier envoyés, sauf un */
+function waSem(){const P=rows.filter(r=>r.collection==='paiements').sort((x,y)=>(x.data.date+x.data.recu).localeCompare(y.data.date+y.data.recu)).slice(-5),recus={};P.forEach((r,i)=>{if(i!==3)recus[r.id]={v:(r.data.historique||[]).length,le:r.data.date+'T14:'+(10+i*7)+':00.000Z',par:'M. MAKIESE',tel:rows.find(e=>e.collection==='eleves'&&e.id===r.data.eleveId)?.data.tel}});return{depuis:P[0]?P[0].data.date+'T08:00:00.000Z':null,recus}}
 /* taux du jour : mêmes règles que docs/taux-du-jour.sql */
 function txMock(a){const no=m=>({data:null,error:{message:m}});if(!['admin','directeur','caisse'].some(x=>RS.includes(x)))return no('Votre rôle ne permet pas de changer le taux.');const t=+a.p_taux,g=i=>rows.find(r=>r.collection==='taux'&&r.id===i),j=g('jour'),h=g('historique'),v=+j?.data.taux||0,le=new Date().toISOString(),date=new Date().toLocaleDateString('sv'),par=NOMS[R.role]||{caisse:'M. MAKIESE'}[R.role]||R.role+'@exemple.cd';if(!(t>=100&&t<=1e5))return no('Vérifiez le taux : combien de francs pour 1 dollar ?');if(v&&Math.abs(t-v)>v*.05&&!a.p_sur)return no('Ce taux est très différent du précédent. Confirmez-le.');
  const L=h?.data.liste||[];if(t!==v)L.push({taux:t,date,le,par,parId:R.role,...(v?{avant:v}:{})});const d={liste:L,confirme:{le,par}},n={taux:t,date,le};if(j)j.data=n;else rows.push({collection:'taux',id:'jour',data:n});if(h)h.data=d;else rows.push({collection:'taux',id:'historique',data:d});save();return{data:n,error:null}}
@@ -994,7 +1002,7 @@ const mock={createClient(){return{from:q,rpcSite:async(id,n,a)=>surSite(id,()=>a
  channel(){const c={on(){return c},subscribe(cb){setTimeout(()=>cb&&cb('SUBSCRIBED'),10);return c}};return c},removeChannel(){},
  auth:{getSession:async()=>({data:{session:{user:{id:'demo',email:RS[0]+'@exemple.cd'}}}}),signInWithPassword:async()=>({data:{},error:null}),signOut:async()=>{},onAuthStateChange(){return{data:{subscription:{unsubscribe(){}}}}}}}}};
 try{Object.defineProperty(window,'supabase',{get(){return mock},set(){},configurable:false})}catch(e){}
-window.__DEMO={ROLES,role,sites:MS,reset(){localStorage.removeItem(K);localStorage.removeItem(K+'_b');location.reload()},setRole(r){localStorage.setItem(KR,r);location.reload()}};
+window.__DEMO={ROLES,role,sites:MS,reset(){localStorage.removeItem(K);localStorage.removeItem(K+'_b');localStorage.removeItem(K+'_wa');location.reload()},setRole(r){localStorage.setItem(KR,r);location.reload()}};
 })();
 </script>
 
@@ -1258,7 +1266,7 @@ function rMin(){rTx();if(!$('#p_rec').dataset.ok&&S.cfg){$('#p_rec').dataset.ok=
   $('#situation').innerHTML=L.length?`<table class="stack"><thead><tr><th>Élève</th><th>Classe</th>${insOn()?'<th>Inscription</th>':''}<th class="n">Minerval</th><th class="n">Payé</th><th class="n">Reste</th><th>État</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(nomEl(x.e))}${tagParti(x.e)}</td><td>${esc(clById(x.e.classeId)?.nom)}</td>${insOn()?`<td>${!x.s.fi?'—':x.s.resteIns<0.001?'<span class="tag t-ok">Payée</span>':`<span class="tag t-bad">${esc(money(x.s.resteIns))} dû</span>`}</td>`:''}<td class="n">${esc(money(x.s.fm))}</td><td class="n">${esc(money(x.s.p))}</td><td class="n">${esc(money(x.s.reste))}${x.s.reste>.001&&txJ()?`<br><span class="sm mut">${esc(autreD(x.s.reste))}</span>`:''}</td><td>${tagEt(x.s.k)}${x.s.k==='retard'?` <span class="sm mut">manque ${esc(money(x.s.manque))}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun élève pour ce filtre.</p>';
   const P=[...S.pa].sort((a,b)=>(b.date+b.t).localeCompare(a.date+a.t));
   $('#journal').innerHTML=P.length?journalT(P,true):'<p class="mut">Aucun paiement enregistré.</p>';
-  rDem();
+  rDem();waVoir();
 }
 /* ---------- caisse : corrections et annulations avec l'accord de la direction ---------- */
 const estCaisse=()=>aR('caisse'),estDirection=()=>aR('admin','directeur'),estPromo=()=>aR('promoteur')&&!estCaisse()&&!estDirection();
@@ -1289,7 +1297,7 @@ $('#dmListe').addEventListener('click',async ev=>{const x=ev.target.dataset,id=x
     else if(x.dmo){if(!await ask(d.type==='annulation'?`Accepter l’annulation du reçu ${d.recu} de ${money(num(d.avant.montant))} ? Le paiement sera retiré du compte de l’élève.`:`Accepter la correction du reçu ${d.recu} ?`))return;await dmRpc('decider_demande',{p_id:id,p_ok:true,p_note:null});m.textContent=`Demande acceptée : reçu ${d.recu} ${d.type==='annulation'?'annulé':'corrigé'}.`}
     else{const n=await askMotif(`Refuser la demande sur le reçu ${d.recu} ? Le paiement ne changera pas.`,'Réponse au caissier (facultatif)',false);if(n===null)return;await dmRpc('decider_demande',{p_id:id,p_ok:false,p_note:n});m.textContent='Demande refusée : le paiement n’a pas changé.'}
   }catch(er){m.textContent='Échec : '+er.message}});
-function journalT(P,full){return`<table class="stack"><thead><tr><th>Reçu</th><th>Date</th><th>Élève</th><th>Classe</th><th>Tranche</th><th class="n">Montant</th>${full?'<th></th>':''}</tr></thead><tbody>${P.map(p=>{const e=S.tous.find(x=>x.id===p.eleveId);return`<tr><td>${esc(p.recu)}</td><td>${esc(fdate(p.date))}</td><td>${esc(e?nomEl(e):'(élève supprimé)')}</td><td>${esc(clById(e?.classeId)?.nom||'')}</td><td>${esc(p.tranche)}</td><td class="n"><b>${esc(money(num(p.montant)))}</b>${p.recuDevise?`<br><span class="sm mut">reçus : ${esc(moneyD(num(p.recuMontant),p.recuDevise))}</span>`:''}${p.historique?.length?`<br><span class="tag t-mid" title="${esc(p.historique.map(h=>'Corrigé le '+new Date(h.le).toLocaleString('fr-FR')+' par '+h.par+(h.avant.montant!=null?' (ancien montant : '+money(num(h.avant.montant))+')':'')).join(' | '))}">modifié</span>`:''}</td>${full?`<td><button class="lnk" data-rc="${esc(p.id)}">Reçu</button>${dmAtt(p.id)?'<span class="tag t-mid">Demande en attente</span>':!ecr('paiements')?'':`<button class="lnk ecr" data-mp="${esc(p.id)}">${demCa()?'Corriger':'Modifier'}</button><button class="lnk del ecr" data-rp="${esc(p.id)}">Annuler</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`}
+function journalT(P,full){return`<table class="stack"><thead><tr><th>Reçu</th><th>Date</th><th>Élève</th><th>Classe</th><th>Tranche</th><th class="n">Montant</th>${full?'<th></th>':''}</tr></thead><tbody>${P.map(p=>{const e=S.tous.find(x=>x.id===p.eleveId);return`<tr><td>${esc(p.recu)}</td><td>${esc(fdate(p.date))}</td><td>${esc(e?nomEl(e):'(élève supprimé)')}</td><td>${esc(clById(e?.classeId)?.nom||'')}</td><td>${esc(p.tranche)}</td><td class="n"><b>${esc(money(num(p.montant)))}</b>${p.recuDevise?`<br><span class="sm mut">reçus : ${esc(moneyD(num(p.recuMontant),p.recuDevise))}</span>`:''}${p.historique?.length?`<br><span class="tag t-mid" title="${esc(p.historique.map(h=>'Corrigé le '+new Date(h.le).toLocaleString('fr-FR')+' par '+h.par+(h.avant.montant!=null?' (ancien montant : '+money(num(h.avant.montant))+')':'')).join(' | '))}">modifié</span>`:''}${full?waTag(p):''}</td>${full?`<td><button class="lnk" data-rc="${esc(p.id)}">Reçu</button>${ecr('paiements')&&e?`<button type="button" class="lnk ecr" data-wa="${esc(p.id)}" aria-label="Envoyer le reçu ${esc(p.recu)} sur WhatsApp">WhatsApp</button>`:''}${dmAtt(p.id)?'<span class="tag t-mid">Demande en attente</span>':!ecr('paiements')?'':`<button class="lnk ecr" data-mp="${esc(p.id)}">${demCa()?'Corriger':'Modifier'}</button><button class="lnk del ecr" data-rp="${esc(p.id)}">Annuler</button>`}</td>`:''}</tr>`}).join('')}</tbody></table>`}
 function pInfo(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);const el=$('#p_info');if(!e){el.textContent='';return}const s=etat(e);
   el.innerHTML=`Minerval annuel <b>${esc(money(s.fm))}</b>${s.fi?` + inscription <b>${esc(money(s.fi))}</b>${s.resteIns<0.001?' (payée)':''}`:''} · déjà payé <b>${esc(money(s.p))}</b> · reste <b>${esc(money(s.reste))}</b>${s.reste>.001?esc(soit(s.reste)):''} · ${tagEt(s.k)}${venu(e)?`<br>${esc(venu(e))}.`:''}`}
 function pAuto(){const e=S.tous.find(x=>x.id===$('#p_eleve').value);if(!e){pInfo();return}
@@ -1332,13 +1340,13 @@ $('#fPaie').addEventListener('submit',async ev=>{ev.preventDefault();if(!db)retu
       return}
     if(!await ask(`Modifier le reçu ${old.recu} (${money(num(old.montant))} → ${money(m)}) ? La correction sera gardée dans l'historique du paiement.`))return;
     d.historique=[...(old.historique||[]),{le:new Date().toISOString(),par:qui(),avant}];
-    try{await db.doc('paiements/'+old.id).set(d);const i=S.pa.findIndex(x=>x.id===old.id);if(i>=0)S.pa[i]={...d,id:old.id};finEdit();recu({...d,id:old.id});$('#p_montant').value='';rMin();$('#fPaieMsg').textContent=`Reçu ${d.recu} modifié.`}catch(er){$('#fPaieMsg').textContent='Échec : '+er.message}
+    try{await db.doc('paiements/'+old.id).set(d);const i=S.pa.findIndex(x=>x.id===old.id);if(i>=0)S.pa[i]={...d,id:old.id};finEdit();recu({...d,id:old.id});WAP=old.id;$('#p_montant').value='';rMin();$('#fPaieMsg').textContent=`Reçu ${d.recu} modifié.`}catch(er){$('#fPaieMsg').textContent='Échec : '+er.message}
     return}
   const ins=$('#p_nature').value==='inscription';const id=uid();const d={eleveId:e.id,montant:m,devise:cur(),nature:ins?'inscription':'minerval',tranche:ins?INS:$('#p_tranche').value,date:$('#p_date').value,mode:$('#p_mode').value,par:$('#p_par').value.trim(),recu:prochRecu(),t:new Date().toISOString()};
   if(RC.recuDevise)Object.assign(d,RC);
   if(e.exemple)d.exemple=true;
   if(admL()&&d.date!==today()){const mo=await askMotif(`Ce paiement porte la date du ${fdate(d.date)}. Il faut l’accord du promoteur avant de l’enregistrer.`,'Raison de cette date',true);if(mo===null)return;const{recu:_r,t:_t,...p}=d;try{await dmRpc('demander_promoteur',{p_type:'antidate',p,p_motif:mo});recMettre(null);$('#p_montant').value='';$('#fPaieMsg').textContent='Demande envoyée au promoteur. Le reçu sera créé s’il accepte.'}catch(er){$('#fPaieMsg').textContent='Échec : '+er.message}return}
-  try{await db.doc('paiements/'+id).set(d);if(!S.pa.some(p=>p.id===id))S.pa.push({...d,id});recu({id,...d});recMettre(null);pAuto();$('#fPaieMsg').textContent=`Reçu ${d.recu} enregistré.`}catch(er){$('#fPaieMsg').textContent='Échec : '+er.message}
+  try{await db.doc('paiements/'+id).set(d);if(!S.pa.some(p=>p.id===id))S.pa.push({...d,id});recu({id,...d});WAP=id;recMettre(null);pAuto();waVoir();$('#fPaieMsg').textContent=`Reçu ${d.recu} enregistré.`}catch(er){$('#fPaieMsg').textContent='Échec : '+er.message}
 });
 const qui=()=>($('#who')?.textContent||'').trim()||'non identifié';
 function finEdit(){if(S.editPay)recMettre(null);S.editPay=null;$('#pSubmit').textContent='Enregistrer et émettre le reçu';$('#pEditX').hidden=true;$('#pEditInfo').hidden=true}
@@ -1474,6 +1482,32 @@ $('#cjMo2').addEventListener('change',rCj);$('#cjPS').addEventListener('change',
 $('#cjPC').addEventListener('click',ev=>{const d=ev.target.dataset.pj;if(d){S.cjJ=d;$('[name=cjP][value=jour]').checked=true;rCj();scrollTo(0,0)}});
 $('#cjPI').onclick=()=>{const V=perVue();fichier(`Rapport de caisse ${V.m==='mois'?V.p.a.slice(0,7):'semaine du '+V.p.a}`,`<style>.n{text-align:right!important}.sm{font-size:12px;color:#444}h3{margin:20px 0 6px;font-size:15px}h4{margin:10px 0 4px}.sous td{color:#444;font-size:13px}.sous td.l{padding-left:20px}.fort td{font-weight:bold}</style>${enTete()}<h2>RAPPORT DE CAISSE, ${esc(V.p.l.toUpperCase())}</h2>${perHtml(V,1)}<div class="sig"><span>L’économe</span><span>Le chef d’établissement</span></div>`)};
 
+/* reçu envoyé au parent sur WhatsApp : le message est prêt, le caissier appuie sur Envoyer (docs/recus-whatsapp.sql) */
+let WA=null,WAP=null,WAD=null;
+/* « 081 234 56 78 / 099… » → 243812345678 ; le premier numéro valable compte */
+function telWa(t){for(const m of String(t||'').split(/[\/;,]|\bou\b|\bet\b/i)){let n=m.replace(/[^\d+]/g,'');const inter=/^(\+|00)/.test(n);n=n.replace(/\D/g,'').replace(/^00/,'');
+  if(/^0[1-9]\d{8}$/.test(n)&&!inter)n='243'+n.slice(1);else if(/^[89]\d{8}$/.test(n)&&!inter)n='243'+n;n=n.replace(/^2430(\d{9})$/,'243$1');
+  if(/^243/.test(n)?/^243[1-9]\d{8}$/.test(n):inter&&/^[1-9]\d{8,14}$/.test(n))return n}return null}
+const telBeau=n=>n.startsWith('243')?`+243 ${n.slice(3,6)} ${n.slice(6,9)} ${n.slice(9)}`:'+'+n,waV=p=>p.historique?.length||0,waLe=t=>{const d=new Date(t);return`le ${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`};
+function waTexte(p,e){const s=etat(e),c=waV(p)>0;return[`*${S.cfg?.ecole||'Votre école'}*`,`Reçu N° ${p.recu} du ${fdate(p.date)}`,c&&'Ce reçu corrigé remplace le précédent.','',`Élève : ${nomEl(e)}${clById(e.classeId)?', '+clById(e.classeId).nom:''}`,`Montant reçu : *${money(num(p.montant))}*${p.recuDevise?` (${moneyD(num(p.recuMontant),p.recuDevise)})`:''}`,`Objet : ${estIns(p)?INS:'Minerval, '+p.tranche}`,`Reste à payer : ${money(s.reste)}`,'','Gardez ce message. En cas d’erreur, contactez l’école.'].filter(x=>x!==false).join('\n').replace(/[\u00a0\u202f]/g,' ')}
+async function chargerWa(){if(!db||!mesVues().includes('minerval'))return;const{data,error}=await sb.rpc('recus_whatsapp_liste');WA=error||!data?.recus?null:data;if(S.view==='minerval')rMin()}
+const waJour=t=>new Date(t).toLocaleDateString('sv');
+/* un reçu d'avant le premier envoi n'est pas « oublié » */
+const waSuivi=p=>WA?.depuis&&p.t&&waJour(p.t)>=waJour(WA.depuis);
+function waTag(p){const w=WA?.recus?.[p.id];if(w&&w.v>=waV(p))return`<br><span class="tag t-ok" title="${esc(`WhatsApp ouvert ${waLe(w.le)} par ${w.par||'la caisse'}${w.tel?', numéro '+w.tel:''}`)}">WhatsApp ouvert</span>`;if(w)return'<br><span class="tag t-mid">Correction pas envoyée</span>';return waSuivi(p)?'<br><span class="tag t-mid">Pas encore envoyé</span>':''}
+function waVoir(){const z=$('#waP'),p=WAP&&S.pa.find(x=>x.id===WAP),e=p&&S.tous.find(x=>x.id===p.eleveId),J=S.pa.filter(p=>p.date===today()),n=J.filter(p=>WA?.recus?.[p.id]?.v>=waV(p)).length;
+  $('#waS').hidden=!(WA?.depuis&&J.length);$('#waS').textContent=`Aujourd’hui : WhatsApp ouvert pour ${n} reçu${n>1?'s':''} sur ${J.length}.`;
+  if(!e||!ecr('paiements')){z.hidden=true;return}const t=telWa(e.tel),w=WA?.recus?.[p.id],f=w&&w.v>=waV(p);z.hidden=false;
+  z.innerHTML=`<div><b>Reçu ${esc(p.recu)}, ${esc(nomEl(e))}</b>${f?`WhatsApp ouvert ${esc(waLe(w.le))}. Vérifiez que vous avez appuyé sur Envoyer.`:t?`Numéro du parent : ${esc(telBeau(t))}`:e.tel?`Le numéro « ${esc(e.tel)} » n’est pas complet.`:'Le numéro du parent manque dans la fiche.'}</div><button type="button" class="${f?'':'pri'}" data-wa="${esc(p.id)}">${t?f?'Ouvrir encore':'Envoyer sur WhatsApp':e.tel?'Corriger le numéro':'Ajouter le numéro'}</button>`}
+function waOuvrir(id){const p=S.pa.find(x=>x.id===id),e=p&&S.tous.find(x=>x.id===p.eleveId);if(!e)return;const t=telWa(e.tel);WAP=id;
+  if(!t){WAD=e;$('#waX').textContent=`${nomEl(e)}${e.parent?', parent : '+e.parent:''}. Le numéro sera gardé dans la fiche de l’élève.`;$('#waN').value=e.tel||'';$('#waE').textContent='';$('#waDlg').showModal();return}
+  /* démonstration : numéros inventés, donc aucun numéro n'est rempli */
+  window.open(`https://wa.me/${window.__DEMO?'':t}?text=${encodeURIComponent(waTexte(p,e))}`,'_blank','noopener');
+  Promise.resolve(sb.rpc('noter_recu_whatsapp',{p_paiement:id})).then(({error})=>{if(!error)return chargerWa()}).catch(()=>{});waVoir()}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-wa]');if(b)waOuvrir(b.dataset.wa)});
+$('#waNo').onclick=()=>$('#waDlg').close();$('#waN').oninput=()=>{$('#waE').textContent=''};
+$('#fWa').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('#waN').value.trim(),t=telWa(v),b=ev.submitter;if(!t){$('#waE').textContent='Ce numéro n’est pas complet. Exemple : 0812345678, ou +33 suivi du numéro pour un autre pays.';return}
+  if(b)b.disabled=true;try{const{id,...x}=S.tous.find(y=>y.id===WAD.id);await db.doc('eleves/'+id).set({...x,tel:v});const y=S.tous.find(z=>z.id===id);if(y)y.tel=v;$('#waDlg').close();waVoir();$('#waP').scrollIntoView({behavior:'smooth',block:'center'})}catch(er){$('#waE').textContent='Échec : '+er.message}finally{if(b)b.disabled=false}});
 /* taux du jour : un seul pour toute l'école, 1 $ = X FC (docs/taux-du-jour.sql) */
 const txJ=()=>S.taux?.jour&&num(S.taux.jour.taux)>0?S.taux.jour:null,txH=()=>S.taux?.historique?.liste||[];
 const tauxLe=d=>{const j=txJ();if(!j)return 0;if(!d||d>=today())return num(j.taux);const h=txH().filter(x=>x.date<=d).at(-1);return num((h||txH()[0]||j).taux)};
@@ -1929,7 +1963,7 @@ function fermerQa(){$('#mQa').classList.remove('on');$('#mFab').setAttribute('ar
 $('#mOut').onclick=async()=>{if(await ask('Voulez-vous vous déconnecter ?'))$('#logout').click()};
 $('#mFab').onclick=()=>{const o=$('#mFab').getAttribute('aria-expanded')!=='true';$('#mFab').setAttribute('aria-expanded',o);$('#mQa').classList.toggle('on',o)};
 $('#mQa').addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;fermerQa();const f=a.dataset.f;if(f)setTimeout(()=>{const x=$(f);if(x){x.scrollIntoView({behavior:'smooth',block:'center'});x.focus()}},250)});
-addEventListener('hashchange',fermerQa);
+addEventListener('hashchange',fermerQa);addEventListener('hashchange',()=>{if(location.hash==='#minerval')chargerWa()});
 $('#mAl').addEventListener('click',ev=>{const cj=ev.target.closest('[data-cj]');if(cj){S.cjJ=cj.dataset.cj;$('[name=cjP][value=jour]').checked=true}if(ev.target.closest('[data-bk]'))setTimeout(()=>{$('#bkExp').scrollIntoView({behavior:'smooth',block:'center'});$('#bkExp').focus({preventScroll:true})},300)});
 $('#mBell').onclick=()=>{$('#mAl').scrollIntoView({behavior:'smooth',block:'center'});$$('#mAl .hm-ac').forEach((x,i)=>x.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:500,delay:i*80}))};
 /* recherche rapide */
@@ -2111,7 +2145,7 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 /* ---------- nouvelle version disponible ----------
    Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
-const VERSION=17;
+const VERSION=18;
 (()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
   try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
   const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
@@ -2215,7 +2249,7 @@ const FICHES={
   promoteur:{oui:['Voir toute l’école : élèves, caisse, résultats, discipline, rapports','Lire le rapport de la caisse chaque soir','Suivre l’activité de chaque personne','Télécharger les rapports et les palmarès','Écrire un communiqué au personnel ou aux parents'],non:['Modifier les données de l’école : élèves, points, caisse','Corriger un reçu : c’est la direction qui répond. Pour les grosses dépenses, vous donnez l’accord si l’école l’a choisi'],go:['#resultats','Voir les résultats']},
   etudes:{oui:['Saisir et corriger les points et la conduite de toutes les classes','Voir le classement et télécharger les palmarès','Décider du passage et clôturer les périodes','Enregistrer le départ ou le retour d’un élève'],non:['Voir la caisse','Changer les points d’une période clôturée, sauf si vous la rouvrez'],go:['#resultats','Voir les résultats']},
   discipline:{oui:['Faire l’appel de toutes les classes','Noter les retards, les sanctions et la conduite'],non:['Voir les points et la caisse','Changer la conduite d’une période clôturée'],go:['#discipline','Faire l’appel']},
-  caisse:{oui:['Inscrire les élèves','Enregistrer les paiements et remettre les reçus','Écrire le taux du jour, le même pour toute l’école','Écrire les dépenses et clôturer la caisse chaque soir','Suivre les élèves en retard de paiement'],non:['Modifier ou annuler un reçu ou une dépense sans l’accord de la direction','Voir les points'],go:['#minerval','Ouvrir le minerval']},
+  caisse:{oui:['Inscrire les élèves','Enregistrer les paiements et envoyer le reçu au parent sur WhatsApp','Écrire le taux du jour, le même pour toute l’école','Écrire les dépenses et clôturer la caisse chaque soir','Suivre les élèves en retard de paiement'],non:['Modifier ou annuler un reçu ou une dépense sans l’accord de la direction','Voir les points'],go:['#minerval','Ouvrir le minerval']},
   secretaire:{oui:['Inscrire les élèves et tenir leurs fiches','Noter une longue absence','Tenir les fiches du personnel','Préparer les listes des examens nationaux'],non:['Voir la caisse et les points'],go:['#inscriptions','Ouvrir les inscriptions']},
   titulaire:{oui:['Saisir les points et la conduite de vos classes','Faire l’appel et noter les sanctions','Télécharger les bulletins'],non:['Voir les autres classes et la caisse','Changer une période clôturée'],go:['#discipline','Faire l’appel']},
   professeur:{oui:['Saisir les points de vos classes'],non:['Voir les autres classes et la caisse','Changer les points d’une période clôturée'],go:['#bulletins','Saisir les points']},
@@ -2420,9 +2454,10 @@ async function demarrer(session){
   vitrine();
   try{const h=sessionStorage.getItem('elimu_vers');if(h){sessionStorage.removeItem('elimu_vers');history.replaceState(null,'',h)}}catch{}
   appliquerRole();
-  rAbo();surveiller();chargerCom();if(!SUPER)Promise.resolve(sb.rpc('noter_connexion')).catch(()=>{});chargerAide();setInterval(()=>{if(!document.hidden){chargerCom();chargerAide()}},3e5);
+  rAbo();surveiller();chargerCom();if(!SUPER)Promise.resolve(sb.rpc('noter_connexion')).catch(()=>{});chargerAide();setInterval(()=>{if(!document.hidden){chargerCom();chargerAide();chargerWa()}},3e5);
   db=makeDb();
   try{await db.ready}catch(e){clearTimeout(t0);banner('Connexion à la base impossible : '+e.message+'. Vérifiez la configuration (GUIDE.html, étape 2).');return}
+  chargerWa();
   db.doc('config/sauvegarde').onSnapshot(s=>{S.sauv=s.exists?s.data():null;S.sauvLu=1;rBk();if(S.view==='menu')render()});
   db.doc('config/fond').onSnapshot(s=>{S.fond=s.exists?(s.data().image||''):'';if(!FOND_NEUF)fondPrev(S.fond);$('#c_fondX').hidden=!S.fond});
   db.doc('config/main').onSnapshot(s=>{S.cfg=s.exists?s.data():null;S.rd.c=1;if(S.view==='parametres'&&!S.dirty)S.draft=null;done()},err);
@@ -2798,9 +2833,10 @@ html body #fLogin a.lgA{display:inline-block!important;white-space:nowrap;color:
 
 /* ===== départ et absence ===== */
 @media(min-width:701px){#listEl td:first-child,#listAn td .mut{white-space:nowrap}}
-#dpDlg,#reDlg{margin:auto;border:0;border-radius:16px;padding:24px;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 40px);background:light-dark(#fff,#102C5C);color:light-dark(#0F2F66,#fff)}#dpDlg::backdrop,#reDlg::backdrop{background:rgb(6 18 44/.72)}#dpDlg h3,#reDlg h3{margin:0;font-size:21px}#dpDlg .mut,#reDlg .mut{margin:4px 0 16px}
+#dpDlg,#reDlg,#waDlg{margin:auto;border:0;border-radius:16px;padding:24px;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 40px);background:light-dark(#fff,#102C5C);color:light-dark(#0F2F66,#fff)}#dpDlg::backdrop,#reDlg::backdrop,#waDlg::backdrop{background:rgb(6 18 44/.72)}#dpDlg h3,#reDlg h3,#waDlg h3{margin:0;font-size:21px}#dpDlg .mut,#reDlg .mut,#waDlg .mut{margin:4px 0 16px}
 .dpC{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.dpC[hidden]{display:none}html body .dpC label{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid #7E97C2;border-radius:12px;font-weight:700;font-size:16px;cursor:pointer;text-align:center}.dpC input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.dpC label:has(:checked){background:#1D5FD1;border-color:#1D5FD1;color:#fff}.dpC label:has(:focus-visible){outline:3px solid light-dark(#1D5FD1,#fff);outline-offset:2px}
 .dpG{display:grid;gap:14px}.dpG[hidden],.dpG [hidden]{display:none}.dpI{margin:16px 0 0;font-size:15px;line-height:1.5;color:light-dark(#41587F,#C6D6F0)}.dpE{margin:10px 0 0;font-size:15px;font-weight:600;color:light-dark(#96201A,#FFB4AD)}.dpE:empty{display:none}
+.waP{margin-top:16px;padding:16px;border-radius:12px;background:light-dark(#DCE8FB,#0B2452);display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;color:light-dark(#0F2F66,#fff)}.waP[hidden]{display:none}.waP div{flex:1 1 260px;font-size:15px;line-height:1.45}.waP b{display:block;font-size:16px}#journal .tag{white-space:nowrap}
 
 /* ===== résultats ===== */
 .reH{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:16px}.reH h2,.reH p{margin:0}.reH label{flex:0 1 220px}.reC{display:inline-flex;align-items:center;min-height:36px;font-weight:600;color:light-dark(#1D5FD1,#9CC0FF)}.reC[hidden]{display:none}
