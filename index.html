@@ -183,13 +183,14 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
     <a href="#parametres"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres</span></a>
     <a href="#aide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2.9-1.2 1.7M12 16h.01"/></svg><span class="l">Besoin d’aide</span><span class="s">Aide</span></a>
   </nav>
-  <div class="foot"><div class="lgL lgLp" role="group" aria-label="Langue" data-nt><button type="button" data-langue="fr" lang="fr" title="Français" aria-label="Français">FR</button><button type="button" data-langue="en" lang="en" title="English" aria-label="English">EN</button></div><span id="hDate"></span><button type="button" id="who" data-role-fiche title="Voir ma fiche"></button><a id="versAdmin" href="/admin" hidden>Ouvrir Elimu Admin</a>
+  <div class="foot"><span id="hDate"></span><button type="button" id="who" data-role-fiche title="Voir ma fiche"></button><a id="versAdmin" href="/admin" hidden>Ouvrir Elimu Admin</a>
 <button class="lnk" id="logout" hidden>Se déconnecter</button></div>
 </aside>
 <div class="content">
 <div id="aboBar" role="status" hidden><span id="aboTxt"></span><a href="mailto:contact@elimu-school.com?subject=Renouvellement%20de%20l%27abonnement%20Elimu%20School">Renouveler</a></div>
 <div id="banner" hidden><div id="bannerTxt"></div></div>
 <main>
+<div class="barD barP"><div class="lgL" role="group" aria-label="Langue" data-nt><button type="button" data-langue="fr" lang="fr" title="Français" aria-label="Français">FR</button><button type="button" data-langue="en" lang="en" title="English" aria-label="English">EN</button></div><button type="button" class="srD" data-sortir><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Se déconnecter</button></div>
 <section id="com" aria-labelledby="comT" hidden><div class="ct"><span id="comD"></span><h3 id="comT"></h3><p id="comM"></p></div><button type="button" id="comOk">J’ai lu</button></section>
 
 <style>
@@ -208,7 +209,7 @@ body:has(#v-menu[hidden]) .hm-fab,body:has(#v-menu[hidden]) .hm-qa{display:none}
     <div class="hm-hd">
       <div class="hm-av" id="mAv" aria-hidden="true">M</div>
       <div class="hm-t"><span id="mBonjour">Bienvenue</span><h2 id="mTitre">Que voulez-vous faire ?</h2><button type="button" id="mSite" class="siB" hidden></button><button type="button" id="mRole" data-role-fiche hidden></button></div>
-      <button type="button" class="hm-bell" id="mBell" aria-label="Voir les alertes du jour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="mDot" hidden></span></button>
+      <div class="barD barA"><div class="lgL" role="group" aria-label="Langue" data-nt><button type="button" data-langue="fr" lang="fr" title="Français" aria-label="Français">FR</button><button type="button" data-langue="en" lang="en" title="English" aria-label="English">EN</button></div><button type="button" class="srD" data-sortir><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Se déconnecter</button></div><button type="button" class="hm-bell" id="mBell" aria-label="Voir les alertes du jour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="mDot" hidden></span></button>
     </div>
     <div class="hm-sr" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="mQ" type="search" placeholder="Chercher un élève, un reçu…" autocomplete="off" aria-label="Chercher un élève ou un reçu" aria-controls="mRes"><kbd>Ctrl K</kbd>
       <div class="hm-res" id="mRes" hidden></div></div>
@@ -2047,6 +2048,7 @@ function rMenu(){const vs=mesVues().filter(v=>v!=='menu'&&v!=='aide');const h=ne
   $('#mFab').hidden=!Q.length;$('#mQa').innerHTML=Q.map(([ic,l,hh,f],i)=>`<a href="${hh}" data-f="${f||''}" style="--d:${(Q.length-1-i)*40}ms"><svg viewBox="0 0 24 24" aria-hidden="true">${ICQ[ic]}</svg>${l}</a>`).join('')}
 function fermerQa(){$('#mQa').classList.remove('on');$('#mFab').setAttribute('aria-expanded','false')}
 $('#mOut').onclick=async()=>{if(await ask('Voulez-vous vous déconnecter ?'))$('#logout').click()};
+$$('[data-sortir]').forEach(b=>b.onclick=()=>$('#mOut').click());
 $('#mFab').onclick=()=>{const o=$('#mFab').getAttribute('aria-expanded')!=='true';$('#mFab').setAttribute('aria-expanded',o);$('#mQa').classList.toggle('on',o)};
 $('#mQa').addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;fermerQa();const f=a.dataset.f;if(f)setTimeout(()=>{const x=$(f);if(x){x.scrollIntoView({behavior:'smooth',block:'center'});x.focus()}},250)});
 addEventListener('hashchange',fermerQa);addEventListener('hashchange',()=>{if(location.hash==='#minerval')chargerWa();if(['#bulletins','#accords'].includes(location.hash)){ccDire('');chargerCc()}});
@@ -2231,7 +2233,7 @@ async function veille(){if(ROLE.role==='parent'||window.__DEMO)return true;
   $('#veilleOk').onclick=()=>{av=false;noter();tic()};return true}
 /* ---------- nouvelle version disponible ----------
    Le numéro est comparé à version.json. Pour publier : python3 scripts/nouvelle-version.py "phrase" [--importante] */
-const VERSION=20;
+const VERSION=21;
 (()=>{if(window.__DEMO)return;const b=$('#maj'),K='elimu_maj';let dern=0,info=null,occupe=false;const touche=new Set();
   try{if(sessionStorage.getItem(K)){sessionStorage.removeItem(K);const f=$('#majOk');f.hidden=false;setTimeout(()=>f.hidden=true,4000)}}catch{}
   const tard=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch{return{}}};
@@ -3028,8 +3030,23 @@ html body .side .lgL button[aria-pressed=true]{background:#fff;color:#0F2F66}
 html[data-theme=dark] body .lgLc{border-color:rgb(255 255 255/.35);background:rgb(255 255 255/.1)}
 html[data-theme=dark] body .lgLc button{color:#DCE8FB}
 html[data-theme=dark] body .lgLc button[aria-pressed=true]{background:#1D5FD1;color:#fff}
-html body .lgLp{margin-bottom:12px;justify-self:start}
-html body.rail .lgLp{flex-direction:column;justify-self:center;border-radius:18px;margin-bottom:8px}
+/* langue et déconnexion : en haut à droite sur ordinateur, pour ne plus dépendre de la hauteur du menu */
+.barD{display:none}
+@media(min-width:901px){html body .barD{display:flex;align-items:center;justify-content:flex-end;gap:10px;height:36px}
+html body .barP{margin:-10px 0 -26px;position:relative;z-index:3;pointer-events:none}html body .barP>*{pointer-events:auto}html body.rail .barP{display:none}
+html body .barP:has(+#com:not([hidden])){margin-bottom:12px}
+html body main #v-resultats .reH,html body main #v-groupe .reH{padding-top:26px}@media(min-width:1181px){html body main #v-groupe .reH{padding-top:34px}}
+html[data-theme=dark] body .barP .srD,html[data-theme=dark] body .barP .lgL{border-color:rgb(255 255 255/.35);background:rgb(255 255 255/.1);color:#fff}html[data-theme=dark] body .barP .lgL button:not([aria-pressed=true]){color:#DCE8FB}
+html body .barA{margin-left:auto}html body .hm-hd .hm-bell{margin-left:0}
+html body .srD{display:inline-flex;align-items:center;gap:7px;width:auto;min-height:36px;height:36px;margin:0;padding:0 14px;border:1.5px solid #C6D6F0;border-radius:999px;background:#fff;box-shadow:none;color:#0F2F66;font:600 14px/1 "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap;transform:none;cursor:pointer}
+html body .srD:hover{background:#DCE8FB}html body .srD:focus-visible{outline:3px solid #FFB81C;outline-offset:2px}
+html body .srD svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body .barD .lgL{height:36px;align-items:center;background:#fff}html body .barD .lgL button{height:30px;min-width:40px;font-size:14px}
+html body .barA .srD,html body .barA .lgL{border-color:rgb(220 232 251/.4);background:rgb(255 255 255/.1);color:#fff}html body .barA .srD:hover{background:rgb(255 255 255/.2)}
+html body .barA .lgL button{color:#DCE8FB}html body .barA .lgL button[aria-pressed=true]{background:#fff;color:#0F2F66}
+html body .side #logout,html body.rail .side .foot{display:none}}
+@media(min-width:901px) and (max-height:700px){html body .side #hDate{display:none}}
+@media(min-width:901px) and (max-width:1180px){html body .barP{margin-bottom:10px}html body main #v-resultats .reH,html body main #v-groupe .reH{padding-top:0}}
 html body .lgLt{display:none;margin:6px 0 0 8px;vertical-align:top}
 @media(max-width:900px){html body .lgLt{display:inline-flex}}
 </style>

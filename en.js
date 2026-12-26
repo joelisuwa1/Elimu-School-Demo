@@ -235,3 +235,4 @@ EN_AJOUT({"Points":"Marks","Naissance":"Birth","{=}. {#} élèves n'ont aucun pa
 EN_AJOUT({"Année scolaire":"School year","{}, {=}. Destinataires : {}":"{}, {}. Recipients: {}","{}, {=}. Destinataires : {}.":"{}, {}. Recipients: {}.","tous les parents":"all parents","tout le personnel":"all staff","parents de {=}":"parents of {}"});
 EN_AJOUT({"{}, {=}. Site : {=}. Destinataires : {}":"{}, {}. Site: {}. Recipients: {}","{}, {=}. Sites : {=}. Destinataires : {}":"{}, {}. Sites: {}. Recipients: {}"});
 EN_AJOUT({"appel fait dans {#} classe[s] sur {#}":"roll call done in {} of {2} classes","appel : {#} classe[s] sur {#}":"roll call: {} of {2} classes"});
+EN_AJOUT({"WhatsApp ouvert {} par {=}, numéro {=}":"WhatsApp opened {} by {}, number {}"});
